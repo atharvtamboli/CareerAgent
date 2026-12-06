@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Discover - Career Agent{% endblock %}
+{% block breadcrumb %}Discover{% endblock %}
+{% block body %}
+<div class="page-intro"><div><div class="eyebrow"><svg><use href="#i-globe"/></svg> Beyond the employer index</div><h1>Discover more opportunities.</h1><p>Explore the wider web and bring new employer feeds into your workspace.</p></div></div>
+<div class="discovery-banner"><div class="discover-orbit" aria-hidden="true"><svg><use href="#i-globe"/></svg><i></i><i></i><i></i></div><div><h2>Search the world of work.</h2><p>Start with a role, skill or location. Search leads can help uncover new career boards.</p><span class="pill pill-green"><span class="status-dot"></span>{{ provider ~ ' connected' if provider else 'Browser search available' }}</span></div></div>
+<div class="feed-layout">
+  <div>
+    <section class="panel">
+      <form method="get" action="{{ url_for('discover_web') }}" data-busy="Searching the web."><label for="web-query">What are you looking for?</label><div class="search-field"><svg><use href="#i-search"/></svg><input id="web-query" type="search" name="q" value="{{ query }}" maxlength="200" required placeholder="Software internship Bengaluru"><button class="button button-dark" type="submit">Search <svg><use href="#i-arrow"/></svg></button></div></form>
+      <div class="suggestions"><span>Try</span><button class="suggestion" type="button" data-search-suggestion="Software engineering internships India">Software engineering</button><button class="suggestion" type="button" data-search-suggestion="Data analyst internships India">Data analytics</button><button class="suggestion" type="button" data-search-suggestion="Graduate engineer roles Chennai">Graduate roles</button></div>
+      {% if query %}<a href="https://www.google.com/search?q={{ (query ~ ' jobs careers apply')|urlencode }}" class="text-link" target="_blank" rel="noopener noreferrer">Search in your browser <svg><use href="#i-external"/></svg></a>{% endif %}
+      {% if not provider %}<p class="field-hint">Integrated search needs a configured search provider. Browser search is available above.</p>{% endif %}
+    </section>
+    {% if results %}
+      <div class="result-heading"><h2>Discovery results</h2><span>{{ results|length }} leads</span></div>
+      {% for result in results %}
+      <article class="job-card discovery-card"><div class="job-top"><span class="company-avatar tone-2"><svg><use href="#i-globe"/></svg></span><div class="job-name"><div class="company-name">{{ result.url|domain }}</div><h3>{{ result.title }}</h3></div><span class="pill {{ 'pill-green' if board_source(result.url) else 'pill-orange' }}">{{ 'Employer board' if board_source(result.url) else 'Needs verification' }}</span></div><p class="job-preview">{{ result.description|truncate(350) }}</p><div class="button-row"><a class="button button-dark" href="{{ result.url }}" target="_blank" rel="noopener noreferrer">Open source <svg><use href="#i-external"/></svg></a>{% if session.owner and board_source(result.url) %}<form method="post" action="{{ url_for('import_board') }}" data-busy="Importing board."><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="url" value="{{ result.url }}"><button class="button button-ghost" type="submit">Import employer board</button></form>{% endif %}</div></article>
+      {% endfor %}
+    {% else %}<div class="empty-state panel"><span class="empty-icon"><svg><use href="#i-globe"/></svg></span><h3>{{ 'No discovery results' if query else 'Start with a search' }}</h3><p>{{ 'Try a more specific role or location, or use browser search.' if query else 'Search leads appear here with their original links for review.' }}</p><a class="text-link" href="{{ url_for('openings') }}">Browse indexed opportunities <svg><use href="#i-arrow"/></svg></a></div>{% endif %}
+  </div>
+  <aside class="feed-side">
+    <section class="panel"><span class="module-icon orange"><svg><use href="#i-source"/></svg></span><h2>Import employer board</h2><p>Add a Greenhouse, Lever or Ashby career link to collect direct postings.</p>
+      {% if session.owner %}<form method="post" action="{{ url_for('import_board') }}" data-busy="Importing board."><input type="hidden" name="csrf" value="{{ session.csrf }}"><label for="board-url">Career board URL</label><input id="board-url" name="url" type="url" required placeholder="https://jobs.lever.co/."><button class="button button-primary full-width" type="submit">Import live postings</button></form>{% else %}<a class="button button-primary full-width" href="{{ url_for('account') }}#account">Sign in to import</a>{% endif %}
+    </section>
+    <section class="panel privacy-panel"><span class="module-icon green"><svg><use href="#i-shield"/></svg></span><h2>Check the original</h2><p>Discovery results are leads. Review the employer's listing, availability and requirements before you apply.</p><a class="text-link" href="{{ url_for('sources') }}">View indexed sources <svg><use href="#i-arrow"/></svg></a></section>
+  </aside>
+</div>
+{% endblock %}
+

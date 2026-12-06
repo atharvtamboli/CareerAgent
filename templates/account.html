@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Career Agent - Your next opportunity{% endblock %}
+{% block body %}
+<section class="hero container">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="status-dot"></span> Your student career workspace</div>
+    <h1>Your next move.<br><em>Found for you.</em></h1>
+    <p class="lead">Find internships and graduate roles that fit your skills, ambitions and location. One place to explore the opportunities that matter.</p>
+    <div class="hero-actions">
+      <a class="button button-primary button-large" href="#account">Upload your CV <svg><use href="#i-arrow"/></svg></a>
+      <a class="button button-ghost button-large" href="{{ url_for('openings', mode='all') }}">Explore opportunities</a>
+    </div>
+    <div class="hero-trust"><svg><use href="#i-shield"/></svg> Private profile � Direct employer links</div>
+  </div>
+  <div class="hero-stage motion-scene" aria-label="Illustration of an agent connecting students to opportunities">
+    <div class="scene-top"><span><span class="status-dot"></span> Opportunity network</span><span class="scene-caption">Illustrative preview</span></div>
+    <svg class="crowd-scene" viewBox="0 0 640 430" role="img" aria-label="Students crossing a landscape, with a match signal connecting a student to a job opportunity">
+      <defs>
+        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5e7d8"/><stop offset="1" stop-color="#e2eadd"/></linearGradient>
+        <radialGradient id="halo"><stop stop-color="#ffc986" stop-opacity=".7"/><stop offset="1" stop-color="#ffc986" stop-opacity="0"/></radialGradient>
+        <pattern id="tiny-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0v32" fill="none" stroke="#b2b8a4" stroke-opacity=".22"/></pattern>
+        <g id="person">
+          <ellipse cx="0" cy="33" rx="12" ry="4" fill="#26352a" opacity=".11"/>
+          <path d="M-5 9-6 28M5 9 9 28" stroke="#293d37" stroke-width="5" stroke-linecap="round"/>
+          <path d="m-8 27-4 3m18-3 5 4" stroke="#34413a" stroke-width="4" stroke-linecap="round"/>
+          <rect x="-11" y="-17" width="22" height="29" rx="9" fill="currentColor"/>
+          <path d="M-9-9-18 6m27-15 10 12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          <circle cy="-25" r="9" fill="#d9a481"/><path d="M-9-26a9 9 0 0 1 18 0v-4a9 9 0 0 0-18 3Z" fill="#403530"/>
+        </g>
+        <g id="tree"><ellipse cy="36" rx="24" ry="8" fill="#405948" opacity=".12"/><path d="M0 10v26" stroke="#78654c" stroke-width="4"/><circle cy="-4" r="23" fill="#91b299"/><circle cx="-10" cy="-12" r="13" fill="#b4c9a9"/></g>
+      </defs>
+      <path d="M32 130 319 31 605 132 605 294 320 404 32 295Z" fill="url(#terrain)" stroke="#d0d9ca"/>
+      <path d="M32 130 319 31 605 132 605 294 320 404 32 295Z" fill="url(#tiny-grid)"/>
+      <path d="M43 232 321 133 594 230M132 329 413 229 547 182M132 95l384 136M63 158l261 94 257-96" stroke="#fff9ef" stroke-width="16" stroke-linecap="round" fill="none" opacity=".8"/>
+      <path d="M32 295 320 404 605 294" fill="none" stroke="#c2cbbd" stroke-width="2"/>
+      <ellipse cx="330" cy="216" rx="105" ry="78" fill="url(#halo)"/>
+      <g opacity=".95">
+        <use href="#tree" transform="translate(84 145) scale(.85)"/><use href="#tree" transform="translate(545 153) scale(.72)"/>
+        <use href="#tree" transform="translate(481 311) scale(.9)"/><use href="#tree" transform="translate(174 321) scale(.65)"/>
+        <use href="#tree" transform="translate(339 67) scale(.65)"/>
+      </g>
+      <g class="crowd-walk walk-a"><use href="#person" transform="translate(170 160) scale(.85)" color="#ccd2a1"/><use href="#person" transform="translate(214 290) scale(.9)" color="#769381"/></g>
+      <g class="crowd-walk walk-b"><use href="#person" transform="translate(419 151) scale(.8)" color="#e4a363"/><use href="#person" transform="translate(496 248) scale(.9)" color="#7d83a5"/></g>
+      <g class="crowd-walk walk-c"><use href="#person" transform="translate(103 255) scale(.92)" color="#748cba"/><use href="#person" transform="translate(363 330) scale(.8)" color="#d2a48a"/></g>
+      <use href="#person" transform="translate(258 110) scale(.66)" color="#9ba7bc"/>
+      <use href="#person" transform="translate(521 98) scale(.65)" color="#c8b285"/>
+      <g class="target-student"><ellipse class="target-ring" cx="324" cy="221" rx="37" ry="16" fill="none" stroke="#df7045" stroke-width="2" stroke-dasharray="4 4"/><use href="#person" transform="translate(324 188) scale(1.12)" color="#ed794b"/></g>
+      <path class="signal-trail" d="M324 164C333 109 381 91 473 119" stroke="#eb7947" stroke-width="2.8" stroke-dasharray="7 7" stroke-linecap="round" fill="none"/>
+      <g transform="translate(319 234)"><rect x="-39" y="-3" width="86" height="23" rx="11" fill="#fffdf5" stroke="#d7c5ad"/><text x="4" y="12" font-size="10" text-anchor="middle" fill="#5e4b36" font-weight="600">Your profile</text></g>
+    </svg>
+    <div class="floating-card opportunity-signal"><span class="signal-icon"><svg><use href="#i-spark"/></svg></span><div><strong>Opportunity found</strong><small>Matched to your skills</small></div></div>
+    <div class="floating-card opportunity-profile"><svg><use href="#i-resume"/></svg><div><strong>Profile connected</strong><small>Skills � Location � Interests</small></div></div>
+    <div class="scene-bottom"><span>{{ available }} indexed openings</span><span>{{ healthy }} working employer feeds</span></div>
+  </div>
+</section>
+<section class="trust-band container" aria-label="Platform capabilities">
+  <div><svg><use href="#i-globe"/></svg><span><strong>Real employer listings</strong><small>Official career boards</small></span></div>
+  <div><svg><use href="#i-spark"/></svg><span><strong>Personalized search</strong><small>Skills and eligibility</small></span></div>
+  <div><svg><use href="#i-shield"/></svg><span><strong>Private by design</strong><small>Your CV stays with you</small></span></div>
+</section>
+<section id="how-it-works" class="core-section container">
+  <div class="section-heading"><span class="eyebrow">The Career Core</span><h2>Everything you need<br>to move <em>forward.</em></h2><p>Explore the layers of your career workspace. Your profile powers the search for relevant opportunities.</p></div>
+  <div class="core-layout">
+    <div class="core-stage motion-scene" data-core data-layer="intelligence">
+      <div class="core-grid"></div>
+      <svg class="core-graphic" viewBox="0 0 420 410" role="img" aria-label="Four stacked isometric layers of the Career Core">
+        <ellipse cx="210" cy="354" rx="143" ry="40" fill="#c2b9a9" opacity=".2"/>
+        <g class="core-layer layer-growth" data-core-layer="growth"><path d="M50 266 210 204 370 266 210 328Z" fill="#d6e4d0" stroke="#779b7c"/><path d="M50 266v17l160 62v-17Z" fill="#b0ccad" stroke="#779b7c"/><path d="M370 266v17l-160 62v-17Z" fill="#90b393" stroke="#779b7c"/><path d="m184 268 19-8 13 5 25-12" fill="none" stroke="#587d64" stroke-width="3"/></g>
+        <g class="core-layer layer-application" data-core-layer="application"><path d="M50 219 210 157 370 219 210 281Z" fill="#dedaf1" stroke="#aaa1c9"/><path d="M50 219v17l160 62v-17Z" fill="#c8c0e2" stroke="#aaa1c9"/><path d="M370 219v17l-160 62v-17Z" fill="#aaa0cd" stroke="#aaa1c9"/><path d="m193 209 33-13 28 11-33 13Zm-10 14 32 12" fill="none" stroke="#7d729f" stroke-width="2.5"/></g>
+        <g class="core-layer layer-intelligence" data-core-layer="intelligence"><path d="M50 172 210 110 370 172 210 234Z" fill="#fed1a4" stroke="#df8b51"/><path d="M50 172v17l160 62v-17Z" fill="#ffb880" stroke="#df8b51"/><path d="M370 172v17l-160 62v-17Z" fill="#e58b55" stroke="#df8b51"/><path d="m210 149 11 16 29 6-29 6-11 16-11-16-29-6 29-6Z" fill="#fff5d8" stroke="#c77b42" stroke-width="2"/></g>
+        <g class="core-layer layer-profile" data-core-layer="profile"><path d="M50 125 210 63 370 125 210 187Z" fill="#fffaf0" stroke="#c5bbaa"/><path d="M50 125v17l160 62v-17Z" fill="#e4d9c6" stroke="#c5bbaa"/><path d="M370 125v17l-160 62v-17Z" fill="#cbbba5" stroke="#c5bbaa"/><ellipse cx="210" cy="110" rx="15" ry="8" fill="#b9c9bc"/><path d="M177 128Q210 108 243 128l-33 13Z" fill="#769580"/></g>
+      </svg>
+      <div class="core-label"><svg><use href="#i-layers"/></svg> Select a layer to explore</div>
+    </div>
+    <div class="core-modules">
+      <button class="core-module" type="button" data-layer-choice="profile" aria-pressed="false"><span class="module-icon neutral"><svg><use href="#i-resume"/></svg></span><span><strong>Student profile</strong><small>Upload your CV, review extracted evidence and set your preferences.</small></span><svg class="module-arrow"><use href="#i-chevron"/></svg></button>
+      <button class="core-module selected" type="button" data-layer-choice="intelligence" aria-pressed="true"><span class="module-icon orange"><svg><use href="#i-search"/></svg></span><span><strong>Opportunity intelligence</strong><small>Find and rank real internships and openings using your profile.</small></span><svg class="module-arrow"><use href="#i-chevron"/></svg></button>
+      <button class="core-module" type="button" data-layer-choice="application" aria-pressed="false"><span class="module-icon lilac"><svg><use href="#i-briefcase"/></svg></span><span><strong>Application workspace <span class="small-label">Planned</span></strong><small>Prepare and track your applications in one place.</small></span><svg class="module-arrow"><use href="#i-chevron"/></svg></button>
+      <button class="core-module" type="button" data-layer-choice="growth" aria-pressed="false"><span class="module-icon green"><svg><use href="#i-spark"/></svg></span><span><strong>Career growth <span class="small-label">Planned</span></strong><small>Skill gaps, interview practice and a personalized learning plan.</small></span><svg class="module-arrow"><use href="#i-chevron"/></svg></button>
+    </div>
+  </div>
+</section>
+<section id="account" class="account-section container">
+  <div class="account-copy"><span class="eyebrow">Your career starts here</span><h2>Make the next<br>opportunity <em>yours.</em></h2><p>Create a private student profile to get personalized results, or browse the employer feed without an account.</p><a class="text-link" href="{{ url_for('openings', mode='all') }}">Browse all {{ available }} openings <svg><use href="#i-arrow"/></svg></a></div>
+  <div class="account-card">
+    <h2>Start your journey</h2><p>Sign in or create your student account.</p>
+    {% if message %}<div class="alert" role="alert" id="account-error">{{ message }}</div>{% endif %}
+    <form method="post" action="{{ url_for('account') }}#account">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Enter your password">
+      <p class="field-hint">New accounts need at least 12 characters.</p>
+      <button class="button button-primary full-width" name="action" value="register">Create account <svg><use href="#i-arrow"/></svg></button>
+      <button class="button button-ghost full-width" name="action" value="login">Sign in</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
+

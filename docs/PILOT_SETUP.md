@@ -1,0 +1,39 @@
+# Local pilot setup and release gates
+
+Decision (7 December 2026): local pilot first, Gmail OAuth and local AI, hosted deployment after pilot. Keep Visual Studio telemetry deferred; no additional timing run relying on that telemetry is authorized.
+
+## Local AI
+
+Install an Ollama model that fits the laptop's memory. Disable Ollama cloud features using `OLLAMA_NO_CLOUD=1` in the Ollama server environment and restart it. Verify its log reports `Ollama cloud disabled: true`. Set `CAREER_LOCAL_MODEL` to an installed local model name and `CAREER_LOCAL_AI_CONFIRMED=1` in the terminal running `profile_app.py` only after confirming that local configuration. The optional coach calls the fixed loopback endpoint only, with bounded prompts and a per-request consent checkbox. The answer is a draft with the supplied evidence shown alongside it. Matching, eligibility and application tracking remain deterministic. A live model trial and independent groundedness evaluation remain required. See https://docs.ollama.com/faq for local-only configuration.
+
+## Gmail OAuth
+
+Create a Google Cloud project, enable Gmail API, configure an OAuth consent screen for testing, and add the pilot Google account as a test user. Create a Web application OAuth client and register exactly `http://127.0.0.1:5050/gmail/callback`. Configure `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in the local launch environment; do not paste the secret into chat or commit it. Open Campus and inbox, enable import consent, and connect Gmail. Search for placement notices, choose one message and confirm the preview. Access tokens are held only in the web process until expiry or disconnect, and no background mailbox scanning is enabled. Disconnecting stops local access; revoke Google-side consent in Google Account settings if desired. Revoke imports to delete local stored notices.
+
+Google documents `gmail.readonly` as a restricted scope. Public release requires the applicable verification and restricted-data review. This local adapter is not yet a verified public integration. Live OAuth callback, consent, message retrieval and revocation must be tested using an authorized test mailbox.
+
+## 72-hour pilot soak
+
+Run `python profile_app.py` and `python phase4.py --watch` in separate terminals. Record start/end time and each source status, worker restart, source failure, recovery, notification duplicates and deadline correctness. Keep the laptop awake. Do not count a fixture test as 72 hours of field operation. Invite 10-20 consenting students from different branches and batches only after local privacy and accuracy checks pass. Collect independent relevance judgments and missed eligible postings without sharing private CVs.
+
+## Hosted and commercial release
+
+Hosting choice is deferred until local pilot results. Target one web service, one worker and managed PostgreSQL with owner isolation, HTTPS, encrypted backups, recovery and retention controls. SQLite is still the local backend. A PostgreSQL adapter/migration and production identity review must pass on an isolated copy before deployment.
+
+Commercial pricing remains an experiment. Run `python pilot_metrics.py` for the aggregate local snapshot, or `python pilot_metrics.py --monthly-cost-inr 500` to model cost per registered student using an explicitly supplied hypothetical monthly cost. Record per-student source requests, model runtime, storage, hosting, support and eligible matches; use real pilot measurements before setting a price. The proposed INR 99/month is a hypothesis. Billing, refunds, entitlements, payment-provider approval and source redistribution permission are release gates, not active payment features. No paid external resource has been created.
+
+## Remaining acceptance checklist
+
+| Area | Next acceptance evidence |
+| --- | --- |
+| A1-A6 sources | Expand branch coverage using verified and permitted employer feeds; resolve failed sources without bypassing access policy; prove canonical identity and freshness. |
+| B1-B6 matching | Expand requirement extraction and independent labelled judgments; measure precision, recall and false eligibility conflicts against a held-out set. |
+| C1-C4 profiles | Validate inconsistent academic combinations, scanned PDF handling and revision/data lifecycle. |
+| D1-D6 workspace | Verify new screens in desktop/mobile browser and accessibility, complete private saved-job integration and navigation states. |
+| E1-E4 alerts | Actual 72-hour soak, notification revision lifecycle and calendar timing. |
+| F1-F4 applications | PDF export, version comparison, additional evidence-based screening and application history. |
+| G1-G4 integrations | Live test Gmail OAuth using authorized test account; Haveloc only with supported access and placement-office approval. |
+| H1-H5 coach | Expand reviewed resource coverage and actual student evidence feedback; evaluate local generation and learning progression. |
+| I1-I8 operations | Version control setup, full local privacy and concurrency review, telemetry-free performance measurement, restore drill, PostgreSQL, hosted security and consented pilot. |
+| J1-J4 commercial | Measure value/cost, confirm source and provider permissions, choose payment provider and test billing before launch. |
+

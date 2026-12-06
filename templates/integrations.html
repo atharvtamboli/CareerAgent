@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block breadcrumb %}Campus and inbox{% endblock %}
+{% block body %}
+<div class="page-intro"><div><h1>Campus and inbox</h1><p>Keep placement notices and forwarded job emails together in your private workspace.</p></div><a class="button button-ghost" href="https://placements.haveloc.com/" target="_blank" rel="noopener noreferrer">Open Haveloc</a></div>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<section class="panel profile-form">
+{% if enabled %}
+<p><a href="{{ url_for('gmail') }}">Connect Gmail and select placement emails</a></p>
+{% if preview %}<section class="panel profile-form"><h2>Review {{ preview|length }} imported records</h2><p>Confirm the source and deadline before saving. Cancel to correct inputs.</p>{% for item in preview %}<p><strong>{{ item.company }} � {{ item.title }}</strong> - {{ item.deadline or 'No confirmed deadline' }}</p><details><summary>Notice text</summary><p>{{ item.description }}</p></details>{% endfor %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button name="action" value="confirm_preview" class="button button-primary">Confirm import</button> <button name="action" value="cancel_preview" class="button button-ghost">Cancel</button></form></section>{% endif %}
+<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-ghost" name="action" value="revoke">Revoke consent and delete imports</button></form>
+<h2>College placement CSV</h2><p>Use an authorized export with columns company, title, description, location, url, deadline (YYYY-MM-DD).</p>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="preview" value="1"><label for="campus-file">Placement CSV</label><input id="campus-file" type="file" name="file" accept=".csv" required><button class="button button-primary" name="action" value="campus">Preview CSV</button></form>
+<h2>Placement notice or forwarded email</h2>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+<input type="hidden" name="preview" value="1">
+<div class="form-grid">
+{% for key,label in [('company','Company'),('title','Role or email subject'),('location','Location'),('url','Official HTTPS URL'),('deadline','Deadline (YYYY-MM-DD)')] %}<div class="form-field"><label for="{{ key }}">{{ label }}</label><input name="{{ key }}" id="{{ key }}" {% if key=='company' %}required{% endif %}></div>{% endfor %}
+<div class="form-field span-full"><label for="description">Paste notice or email text</label><textarea name="description" id="description" rows="5"></textarea></div>
+<div class="form-field span-full"><label for="email-file">Or upload a forwarded .eml message</label><input type="file" id="email-file" name="file" accept=".eml"></div></div>
+<button class="button button-primary" name="action" value="manual">Save pasted notice</button> <button class="button button-dark" name="action" value="email">Import email file</button></form>
+{% else %}
+<h2>Enable private imports</h2><p>Only import notices you are allowed to retain. Imported content stays in your account. You may revoke consent and delete all imported data here.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-primary" name="action" value="consent">Enable imports</button></form>
+{% endif %}
+</section>
+<h2>Imported opportunities</h2>
+{% for row in rows %}<article class="job-card"><span class="pill">{{ row.kind }} � Review original source</span><h3>{{ row.job.title }}</h3><p>{{ row.job.company }} � {{ row.job.location or 'Location unspecified' }}</p>
+{% if row.job.deadline %}<p>Deadline {{ row.job.deadline }} {% if row.job.deadline < today %}� Closed by date{% endif %}</p>{% endif %}
+{% for note in row.conflicts + row.notes %}<p>{{ note }}</p>{% endfor %}
+{% if row.job.url %}<a class="button button-dark" href="{{ row.job.url }}" target="_blank" rel="noopener noreferrer">Open original listing</a>{% endif %}
+<details><summary>Original notice</summary><ul class="description-list">{% for point in row.job.description|description_points %}<li>{{ point }}</li>{% endfor %}</ul></details>
+<form method="post" action="{{ url_for('start_application') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="private_ref" value="{{ row.fingerprint }}"><button class="button button-primary" type="submit">Prepare application</button></form>
+<details><summary>Edit notice</summary><form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="fingerprint" value="{{ row.fingerprint }}"><div class="form-grid">{% for key in ('company','title','location','url','deadline') %}<div class="form-field"><label for="{{ row.fingerprint }}-{{ key }}">{{ key|capitalize }}</label><input id="{{ row.fingerprint }}-{{ key }}" name="{{ key }}" value="{{ row.job[key] }}"></div>{% endfor %}<div class="form-field span-full"><label for="{{ row.fingerprint }}-description">Notice text</label><textarea id="{{ row.fingerprint }}-description" name="description" rows="5">{{ row.job.description }}</textarea></div></div><button class="button button-primary" name="action" value="edit">Save changes</button></form></details>
+<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="fingerprint" value="{{ row.fingerprint }}"><button class="quiet-btn" name="action" value="delete">Remove notice</button></form></article>
+{% else %}<p>No imported notices yet.</p>{% endfor %}
+{% endblock %}
+

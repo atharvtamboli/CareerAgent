@@ -1,1 +1,116 @@
 # CareerAgent
+
+**An evidence-driven career assistant for students and early-career professionals.**
+
+CareerAgent helps students discover real employer opportunities, understand their eligibility, prepare applications and manage their learning journey from a single workspace. The current release is a local-first MVP, designed for a student pilot before public deployment.
+
+## Why CareerAgent?
+
+Students often miss relevant opportunities because listings are spread across employer sites, placement notices and email. Generic recommendations can surface jobs that require a different graduation year, discipline or experience level. CareerAgent combines verified employer feeds, explicit eligibility rules and semantic matching to make discovery more relevant and explainable.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Employer ATS feeds] --> B[Collection worker]
+    B --> C[Public job index]
+    D[Resume upload] --> E[Extract and confirm profile]
+    C --> F[Eligibility + hybrid retrieval]
+    E --> F
+    F --> G[Student workspace]
+    H[Private campus and email notices] --> G
+    G --> I[Applications and tracker]
+    G --> J[Alerts and calendar]
+    G --> K[Career coach]
+    K --> L[Optional local LLM]
+```
+
+The app uses a Python/Flask modular monolith, Jinja templates, CSS and JavaScript. SQLite separates public job data from private student data. An independent worker refreshes sources, indexes cached embeddings and generates alerts. The future hosted version targets PostgreSQL and a persistent worker.
+
+### AI and retrieval
+
+- MiniLM (sentence-transformers) produces local embeddings for semantic job matching. SQLite FTS5 and role aliases complement vector retrieval.
+- Explicit academic, location and experience rules separate recommendations, cases requiring review and known conflicts.
+- The optional Ollama coach generates practice suggestions using selected posting and confirmed profile evidence. It is disabled by default and requires a local model and consent.
+- Applications use deterministic evidence-based drafts. No automatic applications, invented qualifications or guaranteed hiring scores.
+- The planned resume extraction redesign adds layout-aware PDF parsing, OCR fallback and schema-validated local LLM extraction. This is not yet implemented; the current parser handles text PDF, DOCX and TXT with manual confirmation.
+
+## Implemented features
+
+| Module | Current functionality |
+| --- | --- |
+| Discovery | Greenhouse, Lever and Ashby employer boards; source health, snapshot history, bounded refresh tasks and optional budgeted web discovery |
+| Resume lab | Resume extraction, editable fields, confirmed profile revisions, evidence and academic details |
+| Matching | Local embeddings, full-text retrieval, role aliases, eligibility and review buckets, employer links |
+| Dashboard | Personalized opportunities, saved/dismissed roles, in-app alerts and deadlines |
+| Applications | Editable resume/cover letter/answer evidence, review-gated DOCX exports, version restoration and status tracker |
+| Campus and inbox | Private CSV, pasted notices, EML import and consent; optional Gmail OAuth adapter for individually selected messages |
+| Career coach | Skill evidence, practice tasks, saved learning roadmap, curated references and optional local AI |
+| Calendar and privacy | Follow-up dates, ICS export, password-confirmed account export/deletion |
+
+## Run locally
+
+Use Python 3.11 or newer. From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python career.py
+python profile_app.py
+```
+
+Open **http://127.0.0.1:5050**. Register a local account, upload and confirm your profile, and browse opportunities. An empty installation starts without a prebuilt job database; the refresh command retrieves listings from supported public employer feeds. For continuous collection and alerts, run in another terminal:
+
+```powershell
+python phase4.py --watch
+```
+
+### Optional semantic model
+
+```powershell
+python -m pip install -r requirements-embeddings.txt
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2').save('models/all-MiniLM-L6-v2')"
+```
+
+The worker indexes changed jobs and confirmed profiles. Keyword matching remains available without the model. Download model weights separately; they are excluded from the repository.
+
+### Optional integrations
+
+All external credentials are supplied by the operator through environment variables. No keys, OAuth secrets or personal data are included. Public ATS discovery works without a commercial search key. Tavily and Brave adapters are optional, and Gmail requires user consent and Google OAuth configuration. Local AI requires an installed Ollama model with cloud features disabled. See [pilot setup](docs/PILOT_SETUP.md) for configuration.
+
+## Project structure
+
+| File | Responsibility |
+| --- | --- |
+| `profile_app.py` | Flask entry point, accounts, resume review, opportunity views |
+| `career.py`, `web_discovery.py` | Source registry, ingestion, search and posting storage |
+| `matching.py`, `retrieval.py` | Eligibility, lexical and semantic retrieval |
+| `resume_profile.py`, `job_description.py` | Profile extraction and concise job evidence |
+| `phase4.py` | Durable background collection and notification worker |
+| `applications.py`, `calendar_view.py` | Drafts, version history, tracker and calendar |
+| `integrations.py`, `gmail_integration.py` | Private notice imports, optional Gmail access |
+| `coach.py`, `learning_resources.py`, `ai_gateway.py` | Learning plans and optional local generation |
+| `privacy.py`, `pilot_metrics.py` | Account data controls and aggregate pilot metrics |
+| `templates/`, `static/` | Web interface and local assets |
+| `docs/` | Architecture, execution backlog and pilot instructions |
+
+## Roadmap to the final product
+
+1. **Resume quality:** layout-aware extraction, character spacing repair, OCR, structured experience/skills and verified evidence.
+2. **Trustworthy discovery:** broader employer coverage across disciplines, independent eligibility and ranking evaluation, canonical posting identity and freshness.
+3. **Reliable daily assistant:** 72-hour worker soak, better notifications, accessibility, complete private import and application workflows.
+4. **Student pilot:** live Gmail and local AI verification, consented student feedback, accuracy, performance and privacy validation.
+5. **Hosted product:** PostgreSQL migration, production authentication, HTTPS, backups, monitoring and authorized institutional integrations.
+6. **Commercial release:** measured product value, source and provider permissions, pricing validation and payment integration.
+
+The intended product is a reliable, personalized career workspace that catches relevant opportunities early and helps students prepare truthful applications. Coverage is measured against monitored sources; no claim of finding every job or guaranteeing eligibility is made.
+
+## Status and limitations
+
+This is a working local MVP, not a production service. Existing local audits verified the core desktop/mobile workflows and targeted eligibility, privacy and integration regressions. Live Gmail consent, local LLM quality, independent ranking accuracy, long-running operation and hosted security remain open. See the [release roadmap](docs/ROADMAP.md) and [pilot setup](docs/PILOT_SETUP.md).
+
+## Data and privacy
+
+Runtime SQLite databases, resume contents, email imports, OAuth credentials, downloaded models and local archives are excluded from Git. Confirmed student data stays local by default. Employer listings preserve their source links; public visibility alone does not establish redistribution rights. Review provider terms before hosting a shared commercial feed.
+
