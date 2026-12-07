@@ -1,0 +1,102 @@
+"""Public catalogue API for the local pilot. Reads only the employer database."""
+import base64
+import binascii
+import json
+import os
+import sqlite3
+from contextlib import closing, asynccontextmanager
+from starlette.concurrency import run_in_threadpool
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+
+
+class Opening(BaseModel):
+    company: str
+    id: str
+    title: str
+    location: str
+    employer_url: str | None
+
+
+class Page(BaseModel):
+    items: list[Opening]
+    next_cursor: str | None
+
+
+def create_api(path: Path) -> FastAPI:
+    postgres = None
+
+    @asynccontextmanager
+    async def lifespan(app):
+        nonlocal postgres
+        if os.environ.get("DATABASE_URL"):
+            from api.postgres import Catalogue
+            postgres = Catalogue(os.environ["DATABASE_URL"])
+        try:
+            yield
+        finally:
+            if postgres:
+                await postgres.engine.dispose()
+
+    app = FastAPI(title="CareerAgent catalogue", version="1.0", lifespan=lifespan)
+
+    @app.get("/api/v1/health/live")
+    def live():
+        return {"status": "ok"}
+
+    @app.get("/api/v1/health/ready")
+    async def ready():
+        def check_local():
+            with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=2)) as db:
+                db.execute("SELECT company,id,title,location,url FROM jobs WHERE active=1 LIMIT 1").fetchone()
+        try:
+            if postgres:
+                await postgres.rows("", "", "", 1)
+            else:
+                await run_in_threadpool(check_local)
+        except (SQLAlchemyError, sqlite3.Error, OSError):
+            raise HTTPException(503, "Employer catalogue temporarily unavailable")
+        return {"status":"ready"}
+
+    @app.get("/api/v1/openings", response_model=Page)
+    async def openings(q: str = Query("", max_length=160), cursor: str = Query("", max_length=4096),
+                 limit: int = Query(25, ge=1, le=100)):
+        company, job_id = "", ""
+        if cursor:
+            try:
+                values = json.loads(base64.b64decode(cursor, altchars=b"-_", validate=True))
+                if not isinstance(values, list) or len(values) != 3 or not all(isinstance(v, str) for v in values) or values[0] != q:
+                    raise ValueError
+                _, company, job_id = values
+            except (ValueError, TypeError, binascii.Error):
+                raise HTTPException(422, "Invalid search cursor")
+        def local_rows():
+            with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+                return db.execute("""SELECT company,id,title,location,url FROM jobs
+                    WHERE active=1 AND (company,id)>(?,?) AND
+                    (instr(lower(title),lower(?)) OR instr(lower(company),lower(?)) OR instr(lower(location),lower(?)))
+                    ORDER BY company,id LIMIT ?""", (company,job_id,q,q,q,limit+1)).fetchall()
+        try:
+            rows = await postgres.rows(q,company,job_id,limit+1) if postgres else await run_in_threadpool(local_rows)
+        except (SQLAlchemyError, sqlite3.Error, OSError):
+            raise HTTPException(503, "Employer catalogue temporarily unavailable")
+        items = []
+        for company, job_id, title, location, url in rows[:limit]:
+            try:
+                parsed = urlsplit(url or "")
+                safe = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+            except ValueError:
+                safe = False
+            items.append(Opening(company=company,id=job_id,title=title,location=location or "",employer_url=url if safe else None))
+        token = None
+        if len(rows) > limit:
+            token = base64.urlsafe_b64encode(json.dumps([q,items[-1].company,items[-1].id]).encode()).decode()
+        return Page(items=items,next_cursor=token)
+    return app
+
+
+app = create_api(Path(os.environ.get("CAREER_CATALOGUE_PATH", Path(__file__).resolve().parents[1] / "career.sqlite")))

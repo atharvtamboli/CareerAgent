@@ -113,4 +113,46 @@ This is a working local MVP, not a production service. Existing local audits ver
 ## Data and privacy
 
 Runtime SQLite databases, resume contents, email imports, OAuth credentials, downloaded models and local archives are excluded from Git. Confirmed student data stays local by default. Employer listings preserve their source links; public visibility alone does not establish redistribution rights. Review provider terms before hosting a shared commercial feed.
+## Staged release
 
+## Contributor handoff (7 December 2026)
+
+Start with the [original Phase 1 audit and nine-stage migration plan](docs/PHASE_1_AUDIT.md). It describes the original baseline; the table below records progress since that audit. The working Flask pilot remains the reference implementation until the replacement passes workflow parity.
+
+| Stage | Current state | Remaining work |
+| --- | --- | --- |
+| 1. Audit and foundation | Partial: PDF dependency updated, release tests restored, access limits added | Rotate any previously exposed credential; complete dependency audits, parsing fixtures and resource limits |
+| 2. Student design | Partial: student workspace and Next.js preview | Finish design system, mobile and accessibility acceptance |
+| 3. Next.js and FastAPI | Scaffold implemented with public catalogue, private proxy, environment template and CI | Clean build and dependency checks; complete versioned API contracts |
+| 4. PostgreSQL | Public catalogue migration and rehearsal test implemented | Migrate private profiles and search/operations stores, reconcile ownership, history and restore/rollback |
+| 5. Identity and profile | Local account controls, optional Google identity linking and eligibility rules | Live OAuth verification, comprehensive two-account regression, improved PDF layout/OCR and reauthentication |
+| 6. Workflow migration | Existing Flask workflows available; preview exposes matches, tracker, agenda and practice | Port remaining workflows to API contracts, verify ranking, worker and notifications |
+| 7. Student and admin UI | Partial preview and restricted source controls | Full route parity, responsive and accessibility checks |
+| 8. Payment sandbox | Pending | Confirm INR price and offering, integrate hosted checkout, verified webhook, entitlement, refunds and cancellation |
+| 9. Staging and release | Local release suite: 10 tests passed | Independent matching evaluation, 72-hour worker soak, backup restore, staging performance, student pilot and deployment |
+
+Development budget: zero paid spending; hosting is deferred to the owner. Use sandbox or local services only. Never commit live credentials, databases, uploaded CVs, private emails, model weights or dependency folders. The repository contains sanitized release checks for contributors; run them before submitting changes. The [pilot setup](docs/PILOT_SETUP.md) and [roadmap](docs/ROADMAP.md) contain the operating instructions and release gates.
+
+### Preview setup
+
+The Flask student pilot and its SQLite databases are still the primary application. A separate Next.js frontend and FastAPI public catalogue can be evaluated locally. From the repository root, install api/requirements.txt in a clean Python environment, then run:
+
+    python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+    python -m unittest discover -s tests -p release_checks.py
+
+In frontend/, install the package dependencies and run npm run dev. The frontend reads CAREER_API_ORIGIN on the server. Leave DATABASE_URL unset for the read-only local catalogue. For a disposable PostgreSQL staging database set DATABASE_URL to a postgresql+asyncpg connection string, run alembic upgrade head and python -m api.import_catalogue career.sqlite. Only the public jobs table is imported. Do not point this preview at an existing production database. Stop the preview processes to return to the Flask pilot.
+
+Environment values must be supplied by the shell or deployment manager. See .env.example. CAREER_OPERATOR_IDS is a comma-separated list of trusted numeric account IDs. Public users see listing provenance. Signed-in students can suggest boards. Operators review suggestions at /sources. For HTTPS deployment the Flask pilot requires CAREER_ENV=production and a strong CAREER_SESSION_SECRET.
+
+Release gates include isolated dependency audit, frontend lockfile and build, PostgreSQL rehearsal and private data migration, complete route parity, Google sign-in, INR checkout, browser accessibility and recovery tests. No live billing or hosted deployment is configured.
+GOOGLE_LOGIN_CLIENT_ID, GOOGLE_LOGIN_CLIENT_SECRET and GOOGLE_LOGIN_CALLBACK configure the optional Google account flow in the Flask pilot. Register the exact callback in the provider console. Existing accounts link from Privacy after signing in. Google sign-in has separate consent and credentials from Gmail. Live provider verification is pending.
+
+### Personalized opportunities in the web preview
+
+Start the Flask pilot on port 5050, the catalogue API on port 8000 and Next.js on port 3000. Use the same browser origin (localhost:3000) throughout. Open /matches, sign in at /account, then open /profile to upload and confirm your résumé. Return to /matches to inspect recommended, needs-review and excluded employer postings. Each result links to its detailed eligibility evidence. Campus notices and the full filter set are available at /openings.
+
+The preview proxies private routes to the Flask pilot on loopback; CAREER_PILOT_ORIGIN overrides that internal origin. Private matches reuse the pilot's confirmed profile, session, freshness rules and ranking. Public catalogue PostgreSQL support does not migrate these private records. Configure both services against the same catalogue before piloting. The manual release workflow includes a PostgreSQL rehearsal using synthetic jobs in an empty database.
+
+On the Next.js origin, /tracker lists your applications from newest to oldest and opens the existing kit editor. /agenda lists your reminders, follow-ups, campus deadlines and outstanding learning tasks with an ICS download. Both pages use the signed-in pilot session.
+
+In the Next.js workspace, /practice lists your job-specific learning plans with completed tasks, weekly hours and the earliest unfinished deadline. Open a plan to review employer evidence, record practice notes or update progress.

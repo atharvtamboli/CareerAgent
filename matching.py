@@ -66,24 +66,44 @@ def _cohort_match(match, year, month=None):
     years = [int(y) for y in re.findall(r"20\d{2}", dates)]
     bound, tail = (match.groupdict().get("bound") or "").lower(), (match.groupdict().get("tail") or "").lower()
     partial = bool(re.search(_PERIOD, dates, re.I))
-    exact_months=[_MONTHS.get(period[:3]) for period,y in re.findall(rf"({_PERIOD}) +(20\d{{2}})",dates,re.I) if int(y)==year]
-    if bound in ("after", "on or after") or tail in (" or later", " or after", " or onward", " or onwards"):
-        if year == years[0] and partial:
-            return None
-        return year > years[0] if bound == "after" else year >= years[0]
-    if bound in ("before", "by", "on or before") or tail in (" or earlier", " or before"):
-        if year == years[0] and partial:
-            return None
-        return year < years[0] if bound == "before" else year <= years[0]
+    dated = [(int(y), _MONTHS.get(period[:3])) for period, y in
+             re.findall(rf"({_PERIOD}) +(20\d{{2}})", dates, re.I)]
+    lower = bound in ("after", "on or after") or tail in (" or later", " or after", " or onward", " or onwards")
+    upper = bound in ("before", "by", "on or before") or tail in (" or earlier", " or before")
+    if lower or upper:
+        if year != years[0]:
+            return year > years[0] if lower else year < years[0]
+        if partial:
+            if not month or not dated[0][1]:
+                return None
+            threshold = dated[0][1]
+            if lower:
+                return month > threshold if bound == "after" else month >= threshold
+            return month < threshold if bound == "before" else month <= threshold
+        return bound not in ("after", "before")
     is_range = bound == "between" or bool(re.search(r"[-\u2013\u2014]| to | through ", dates))
-    if is_range and min(years) < year < max(years):
+    if is_range:
+        if year < years[0] or year > years[-1]:
+            return False
+        if not partial or years[0] < year < years[-1]:
+            return True
+        endpoints = list(re.finditer(rf"(?:(?P<period>{_PERIOD}) +)?(?P<year>20\d{{2}})", dates))
+        for endpoint, lower_end in ((endpoints[0], True), (endpoints[-1], False)):
+            if year == int(endpoint["year"]) and endpoint["period"]:
+                edge = _MONTHS.get(endpoint["period"][:3])
+                if not edge or not month:
+                    return None
+                if (lower_end and month < edge) or (not lower_end and month > edge):
+                    return False
         return True
     if year not in years:
         return False
-    # A year alone cannot satisfy a specific season or month.
-    if exact_months and month and all(exact_months) and not is_range:
-        return month in exact_months
-    return None if re.search(rf"{_PERIOD} +{year}\b", dates, re.I) else True
+    periods = [m for y,m in dated if y == year]
+    if len(periods) < years.count(year):
+        return True
+    if month and month in periods:
+        return True
+    return False if month and all(periods) else None
 
 
 def eligibility(job, fields):
@@ -364,4 +384,3 @@ def rank_jobs(rows, fields, query, personalized, *, use_semantics=True, bucket="
             seen.add(key)
             unique.append(result)
     return [result[:3] for result in unique]
-

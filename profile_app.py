@@ -2,6 +2,7 @@
 import hmac
 import io
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -19,7 +20,7 @@ from flask import Flask, abort, g, redirect, render_template, request, session, 
 from pypdf import PdfReader
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, suggestions
+from resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, repair_spacing, suggestions
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 2 * 1024 * 1024
@@ -35,7 +36,11 @@ def extract(filename, data):
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted or len(reader.pages) > 20:
             raise ValueError("Unsupported PDF")
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        pages = []
+        for page in reader.pages:
+            layout = page.extract_text(extraction_mode="layout") or page.extract_text() or ""
+            pages.append(repair_spacing(layout))
+        text = "\n".join(pages)
     elif suffix == ".docx":
         with ZipFile(io.BytesIO(data)) as archive:
             if sum(item.file_size for item in archive.infolist()) > 12 * LIMIT:
@@ -73,6 +78,12 @@ def extract(filename, data):
 
 def create_app(database=None, secret=None, jobs_database=None):
     app = Flask(__name__)
+    hosted = os.environ.get("CAREER_ENV") == "production"
+    secret = secret or os.environ.get("CAREER_SESSION_SECRET")
+    if hosted and (not secret or len(secret) < 32):
+        raise RuntimeError("Production requires CAREER_SESSION_SECRET of at least 32 characters.")
+    app.config["SESSION_COOKIE_SECURE"] = hosted
+    operators = set(os.environ.get("CAREER_OPERATOR_IDS", "").split(","))
     app.config.update(MAX_CONTENT_LENGTH=LIMIT + 65536, SESSION_COOKIE_HTTPONLY=True,
                       SESSION_COOKIE_SAMESITE="Lax")
     dbpath = database or ROOT / "profiles.sqlite"
@@ -118,6 +129,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     with closing(sqlite3.connect(dbpath)) as db, db:
         db.executescript("""
           CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY, secret TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS google_identities(subject TEXT PRIMARY KEY,owner INTEGER UNIQUE NOT NULL);
           CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT);
           CREATE TABLE IF NOT EXISTS deleted_accounts(id INTEGER PRIMARY KEY);
           CREATE TABLE IF NOT EXISTS profiles(owner INTEGER PRIMARY KEY, fields TEXT NOT NULL,
@@ -138,6 +150,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         g.db.row_factory = sqlite3.Row
         if session.get('owner') and g.db.execute('SELECT 1 FROM deleted_accounts WHERE id=?',(session['owner'],)).fetchone():
             session.clear()
+        g.operator = bool(session.get("owner")) and str(session["owner"]) in operators
         session.setdefault("csrf", secrets.token_hex(32))
         if request.method == "POST" and not hmac.compare_digest(
                 request.form.get("csrf", "").encode(), session["csrf"].encode()):
@@ -155,14 +168,22 @@ def create_app(database=None, secret=None, jobs_database=None):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        if hosted:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
     @app.route("/", methods=["GET", "POST"])
+    @app.route("/account", methods=["GET", "POST"])
     def account():
         message = ""
         if request.method == "POST":
             email = request.form.get("email", "").strip().casefold()
             password = request.form.get("password", "")
+            from release_limits import reserve_login
+            if not reserve_login(g.db, request.remote_addr or "local", email[:254], app.secret_key):
+                return render_template("account.html", message="Too many attempts. Try again in 15 minutes.", available=0, healthy=0), 429
             if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email)>254 or len(password)>256:
                 message = "Enter a valid email and password."
             elif request.form.get("action") == "register":
@@ -196,14 +217,20 @@ def create_app(database=None, secret=None, jobs_database=None):
         return render_template("account.html", message=message, available=sum(counts.values()),
                                healthy=sum(not source["error"] for source in health))
 
+    @app.get("/api/v1/me/matches", endpoint="my_matches")
     @app.get("/openings")
     def openings():
         from career import initialize, stale_sources
         from phase4 import feedback_for, deadline_for, PILOT_TZ
+        private_api = request.endpoint == "my_matches"
+        if private_api and not session.get("owner"):
+            abort(401)
         profile = g.db.execute("SELECT fields,confirmed FROM profiles WHERE owner=?", (session.get("owner"),)).fetchone()
         fields = json.loads(profile["fields"]) if profile and profile["confirmed"] else {}
         query = request.args.get("q", "").strip()
         mode = request.args.get("mode", "profile" if profile else "all")
+        if private_api and mode not in ("profile", "review", "excluded"):
+            abort(422)
         if mode not in ("profile","review","excluded","all"):
             mode = "profile"
         personalized = bool(profile) and mode != "all"
@@ -242,6 +269,16 @@ def create_app(database=None, secret=None, jobs_database=None):
         notices = personal_notices(g.db, session.get("owner"), fields, query, mode, source_filter, job_filter, workplace_filter)
         total_pages = max(1, (len(results) + 24) // 25)
         page = min(total_pages, max(1, request.args.get("page", 1, type=int)))
+        if private_api:
+            from matching import requirement_evidence
+            items = []
+            for job, skills, _ in results[(page-1)*25:page*25]:
+                conflicts, notes = eligibility(job, fields)
+                items.append(dict(company=job["company"], title=job["title"], location=job["location"],
+                    detail=url_for("job_detail",company=job["company"],job_id=job["id"]),
+                    skills=skills, requirements=requirement_evidence(job, conflicts, notes)))
+            return dict(confirmed=bool(profile and profile["confirmed"]),items=items,
+                        total=len(results),page=page,pages=total_pages,mode=mode)
         return render_template("openings.html", results=results[(page-1)*25:page*25],
                                total=len(results), available=len(rows), health=health,
                                query=query, personalized=personalized, page=page, terms=terms,
@@ -289,6 +326,8 @@ def create_app(database=None, secret=None, jobs_database=None):
 
     @app.get("/sources")
     def sources():
+        if not g.operator:
+            return render_template("provenance.html")
         from career import SOURCES, initialize, stale_sources
         import os
         health, counts = feed_summary()
@@ -300,29 +339,35 @@ def create_app(database=None, secret=None, jobs_database=None):
             source_states = dict(jobs.execute("SELECT company,last_success FROM source_state"))
             task_states = dict(jobs.execute("SELECT company,state FROM source_tasks"))
             stale = stale_sources(jobs)
-        return render_template("sources.html", health={source["company"]: source for source in health},
+        suggestions_table = g.db.execute("SELECT 1 FROM sqlite_master WHERE name='board_suggestions'").fetchone()
+        suggested = [row[0] for row in g.db.execute("SELECT url FROM board_suggestions ORDER BY url LIMIT 100")] if suggestions_table else []
+        return render_template("sources.html", suggested=suggested, health={source["company"]: source for source in health},
                                counts=counts, boards=boards, available=sum(counts.values()),source_states=source_states,task_states=task_states,stale=stale,
                                search_provider=("Tavily" if os.environ.get("TAVILY_API_KEY") else
                                                 "Brave" if os.environ.get("BRAVE_SEARCH_API_KEY") else "Browser search"))
 
     @app.post("/openings/refresh")
     def refresh_openings():
-        if "owner" not in session:
+        if not g.operator:
             abort(403)
         from career import enqueue_refresh
         enqueue_refresh(jobpath)
         return redirect(url_for("openings"))
 
-    @app.get("/discover")
+    @app.route("/discover", methods=["GET","POST"])
     def discover_web():
         from web_discovery import discover, board_source
         import os
-        query = request.args.get("q", "").strip()[:200]
+        query = request.values.get("q", "").strip()[:200]
         results, message = [], ""
         provider = "Tavily" if os.environ.get("TAVILY_API_KEY") else "Brave" if os.environ.get("BRAVE_SEARCH_API_KEY") else None
-        if query and provider:
+        if query and provider and session.get("owner") and request.method == "POST":
             try:
-                results = discover(query)
+                from release_limits import reserve_search
+                if reserve_search(g.db, session["owner"]):
+                    results = discover(query)
+                else:
+                    message = "Search allowance reached for today. You can still browse employer listings."
             except Exception:
                 message = "Web search is temporarily unavailable. Use the browser search link."
         return render_template("discover.html", query=query, results=results, message=message,
@@ -339,6 +384,11 @@ def create_app(database=None, secret=None, jobs_database=None):
         if source is None:
             abort(400)
         slug, kind, url = source
+        if not g.operator:
+            with g.db:
+                g.db.execute("CREATE TABLE IF NOT EXISTS board_suggestions(url TEXT PRIMARY KEY)")
+                g.db.execute("INSERT OR IGNORE INTO board_suggestions VALUES(?)", (request.form["url"].strip(),))
+            return render_template("discover.html", query="", results=[], provider=None, board_source=board_source, message="Employer board suggested for review.")
         company = next((name for name, entry in SOURCES.items() if entry[1].casefold() == url.casefold()), slug)
         with closing(sqlite3.connect(jobpath)) as jobs:
             initialize(jobs)
@@ -350,6 +400,9 @@ def create_app(database=None, secret=None, jobs_database=None):
             with jobs:
                 if company not in SOURCES:
                     jobs.execute("INSERT OR IGNORE INTO discovered_sources VALUES(?,?,?)", (company, kind, url))
+        with g.db:
+            if g.db.execute("SELECT 1 FROM sqlite_master WHERE name='board_suggestions'").fetchone():
+                g.db.execute("DELETE FROM board_suggestions WHERE url=?", (request.form["url"].strip(),))
         enqueue_refresh(jobpath, [company])
         return redirect(url_for("sources"))
 
@@ -447,6 +500,8 @@ def create_app(database=None, secret=None, jobs_database=None):
     register_coach(app, dbpath, jobpath)
     from calendar_view import register_calendar
     register_calendar(app)
+    from google_login import register_google
+    register_google(app)
     from privacy import register_privacy
     register_privacy(app)
     return app
@@ -467,5 +522,4 @@ if __name__ == "__main__":
         if key:
             os.environ["TAVILY_API_KEY"] = key
     create_app().run(host="127.0.0.1", port=5050)
-
 

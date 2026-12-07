@@ -5,7 +5,7 @@ GROUPS = {
     "Identity and education": {
         "name": "Full name", "college": "College or university", "degree": "Degree and discipline",
         "year": "Graduation year", "study_year": "Current year of study", "college_tier": "College tier (optional)",
-        "branch": "Academic branch", "graduation_month": "Expected graduation month (1-12)",
+        "branch": "Academic branch", "graduation_month": "Expected graduation month (1–12)",
         "cgpa": "CGPA out of 10 (optional)", "backlogs": "Active backlogs (optional)",
         "education": "Education history", "email": "CV email", "phone": "CV phone", "links": "Portfolio and profile links",
     },
@@ -50,7 +50,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 LINK = re.compile(r"(?:https?://|www\.|(?:github|linkedin)\.com/)[^\s<>|]+", re.I)
 DEGREE = re.compile(r"\b(?:b\.?\s?tech|m\.?\s?tech|b\.?\s?sc|m\.?\s?sc|bachelor|master|b\.?\s?e\.(?=\s)|mba|bca|mca)\b", re.I)
 SCHOOL = re.compile(r"\b(?:university|college|institute|IIT|NIT|IIIT)\b", re.I)
-NAME = re.compile(r"[^\W\d_][\w.''\-]*(?:\s+[^\W\d_][\w.''\-]*){1,4}", re.UNICODE)
+NAME = re.compile(r"[^\W\d_][\w.'’\-]*(?:\s+[^\W\d_][\w.'’\-]*){1,4}", re.UNICODE)
 COHORT = re.compile(r"\b(?:expected(?:\s+graduation)?|graduat(?:ion(?:\s+year)?|ing)|class\s+of|passing\s+year|batch\s+of)\s*(?:in\s+)?[:\-]?\s*(?:[a-z]+[ ,]+)?(20\d{2})\b", re.I)
 
 
@@ -58,7 +58,21 @@ def unique(lines):
     return list(dict.fromkeys(x for x in lines if x))
 
 
+def repair_spacing(text):
+    """Undo tracking in lines dominated by isolated glyphs. Keep ordinary prose intact."""
+    repaired = []
+    for line in text.splitlines():
+        tokens = line.split()
+        isolated = sum(len(token) == 1 for token in tokens)
+        if isolated >= 4 and isolated / len(tokens) >= 0.85:
+            words = re.split(r"[ \t]{2,}", line.strip())
+            line = " ".join(word.replace(" ", "") for word in words)
+        repaired.append(line)
+    return "\n".join(repaired)
+
+
 def suggestions(text):
+    text = repair_spacing(text)
     if not text.strip():
         return {}
     sections = {}
@@ -107,7 +121,7 @@ def suggestions(text):
     relevant = education or header
     for field, pattern in (("college", SCHOOL), ("degree", DEGREE)):
         for line in relevant:
-            candidates = re.split(r"\s*[|;]\s*|\s+[---]\s+(?!\d)", line)
+            candidates = re.split(r"\s*[|;]\s*|\s+[-–—]\s+(?!\d)", line)
             value = next((part for part in candidates if pattern.search(part)), None)
             if value:
                 fields[field] = value
@@ -117,7 +131,7 @@ def suggestions(text):
         # Only attach an unlabelled date range to a degree on the same line.
         for line in education:
             if DEGREE.search(line):
-                years.update(re.findall(r"\b20\d\d\s*[---]\s*(20\d\d)\b", line))
+                years.update(re.findall(r"\b20\d\d\s*[-–—]\s*(20\d\d)\b", line))
     if len(years) == 1:
         fields["year"] = years.pop()
     explicit = re.search(r"\b(?:year of study|current (?:study |academic )?year)\s*:\s*(?:year\s*)?([1-6])\b", text, re.I)
@@ -132,11 +146,10 @@ def suggestions(text):
 
     if sections.get("skills"):
         categorized = re.sub(r"(?im)^\s*(?:frameworks|libraries|databases|tools|cloud|languages|platforms|technologies)\s*:\s*", "", fields["skills"])
-        pieces = re.split(r"[,;|\n]+", categorized)
+        pieces = re.split(r"[,;|•\n]+", categorized)
         fields["skills"] = ", ".join(unique(p.strip(" \t-*") for p in pieces
                                                if not COHORT.search(p)
                                                and not re.match(r"^(?:graduation|graduating|passing year|batch of)\b",p,re.I)))
     else:
         fields["skills"] = ", ".join(s for s in TECH if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text, re.I))
     return {k: v for k, v in fields.items() if v}
-

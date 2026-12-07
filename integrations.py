@@ -184,4 +184,3 @@ def register_integrations(app, dbpath):
         pending = g.db.execute('SELECT data FROM import_preview WHERE owner=?',(owner,)).fetchone()
         return render_template("integrations.html", enabled=enabled, rows=rows, error=error, preview=json.loads(pending[0]) if pending else [],
                                today=datetime.now(PILOT_TZ).date().isoformat())
-

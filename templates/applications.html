@@ -6,4 +6,3 @@
 {% for item in rows %}<article class="job-card"><span class="pill">{{ item.status }}</span><h2>{{ item.title }}</h2><p>{{ item.company }}</p><a class="button button-dark" href="{{ url_for('application',identifier=item.id) }}">Open application kit</a></article>
 {% else %}<section class="panel small-panel"><h2>Your next step starts with a role.</h2><p>Choose Prepare application on an opening to create your first kit.</p></section>{% endfor %}
 {% endblock %}
-

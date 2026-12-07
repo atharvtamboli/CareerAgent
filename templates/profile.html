@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Resume lab - Career Agent{% endblock %}
+{% block title %}Resume lab — Career Agent{% endblock %}
 {% block breadcrumb %}Resume lab{% endblock %}
 {% block body %}
 <div class="page-intro"><div><div class="eyebrow"><svg><use href="#i-user"/></svg> Your career identity</div><h1>Build your career profile.</h1><p>Turn your experience into the foundation for every opportunity search.</p></div><a class="button button-dark" href="{{ url_for('openings') }}">Find my opportunities <svg><use href="#i-arrow"/></svg></a></div>
@@ -7,7 +7,7 @@
   <div>
     <section class="panel profile-form" id="preferences">
       <div class="section-top"><div><h2>Profile and preferences</h2><p>Review and edit the details used for matching.</p></div><span class="pill {{ 'pill-green' if row.confirmed else 'pill-orange' }}">{{ "Profile confirmed" if row.confirmed else "Needs review" }}</span></div>
-      <form method="post" data-busy="Saving profile.">
+      <form method="post" data-busy="Saving profile…">
         <input type="hidden" name="csrf" value="{{ session.csrf }}">
         {% for group, labels in groups.items() %}
         <h3>{{ group }}</h3>
@@ -24,7 +24,7 @@
             {% else %}
             <input id="field-{{ key }}" name="{{ key }}" value="{{ value }}" maxlength="{{ 4 if key=='year' else 4000 }}" {% if key=='name' %}required{% endif %} {% if key=='year' %}inputmode="numeric" pattern="[0-9]{4}"{% endif %}>
             {% endif %}
-            {% if key=='college_tier' %}<small class="field-hint">Self-reported. Use the employer's definition when one is given.</small>{% endif %}
+            {% if key=='college_tier' %}<small class="field-hint">Self-reported. Use the employer’s definition when one is given.</small>{% endif %}
             {% if key=='study_year' %}<small class="field-hint">Select your current stage. Update this when you advance or graduate.</small>{% endif %}
             {% if key=='skills' %}<small class="field-hint">Separate each skill with a comma.</small>{% endif %}
             {% if key in proposed and key in fields and proposed[key]!=value %}
@@ -45,10 +45,10 @@
     <section class="panel upload-panel">
       <div class="panel-heading"><span class="module-icon orange"><svg><use href="#i-resume"/></svg></span><h2>CV evidence</h2></div>
       <p>Upload a CV to review suggested education, skills, languages, projects and experience. Your saved entries stay editable.</p>
-      <form method="post" enctype="multipart/form-data" data-busy="Reading your CV.">
+      <form method="post" enctype="multipart/form-data" data-busy="Reading your CV…">
         <input type="hidden" name="csrf" value="{{ session.csrf }}">
         <label class="dropzone" for="cv" data-dropzone>
-          <span class="upload-icon"><svg><use href="#i-upload"/></svg></span><strong data-file-label>Choose or drop your CV</strong><small>PDF, DOCX or TXT � up to 2 MB</small>
+          <span class="upload-icon"><svg><use href="#i-upload"/></svg></span><strong data-file-label>Choose or drop your CV</strong><small>PDF, DOCX or TXT · up to 2 MB</small>
           <input id="cv" type="file" name="cv" accept=".pdf,.txt,.docx" required>
         </label>
         <button class="button button-dark full-width" name="action" value="upload">Extract CV text <svg><use href="#i-arrow"/></svg></button>
@@ -60,5 +60,4 @@
   </aside>
 </div>
 {% endblock %}
-
 

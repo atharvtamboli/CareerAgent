@@ -128,4 +128,3 @@ def register_gmail(app):
         except (OSError,ValueError,KeyError):
             abort(400,'Gmail authorization failed.')
         return redirect(url_for('gmail'))
-

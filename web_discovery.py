@@ -77,4 +77,3 @@ def tavily_search(query, key):
         with db:
             db.execute("INSERT OR REPLACE INTO search_cache VALUES(?,?,?)", (normalized, day, json.dumps(results)))
         return results
-

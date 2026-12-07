@@ -4,4 +4,3 @@
 <div class="page-intro"><div><h1>Your calendar.</h1><p>Application follow-ups, learning tasks and personal deadlines. Dates are all-day; confirm exact times at the source.</p></div><a class="button button-primary" href="{{ url_for('calendar_export') }}">Download calendar</a></div>
 <section class="panel profile-form">{% for identifier,due,title,link in events %}<article class="job-bottom"><div><strong>{{ due|date_label }}</strong><p>{{ title }}</p></div><a class="button button-ghost" href="{{ link }}">Open details</a></article>{% else %}<p>No dated activities yet. Set a reminder or create a learning plan.</p>{% endfor %}</section>
 {% endblock %}
-

@@ -18,4 +18,3 @@ for skill, slug, title, url, provider, prerequisite in (
     ('MATLAB','matlab-onramp','MATLAB Onramp','https://www.mathworks.com/learn/tutorials/matlab-onramp.html','MathWorks','Basic mathematics'),
 ):
     RESOURCES[skill]={'id':slug,'title':title,'url':url,'provider':provider,'level':'Introductory','hours':3,'prerequisite':prerequisite}
-

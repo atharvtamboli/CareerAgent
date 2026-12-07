@@ -3,7 +3,7 @@ import json
 from flask import abort, g, redirect, render_template, request, session, url_for, Response
 from werkzeug.security import check_password_hash
 
-OWNER_TABLES = ('profiles','profile_revisions','resume_pending','profile_vectors','job_feedback','career_alerts','alert_reads','alert_preferences','job_reminders','import_consent','import_audit','import_preview','private_opportunities','learning_plans','applications')
+OWNER_TABLES = ('google_identities','discovery_limits','profiles','profile_revisions','resume_pending','profile_vectors','job_feedback','career_alerts','alert_reads','alert_preferences','job_reminders','import_consent','import_audit','import_preview','private_opportunities','learning_plans','applications')
 CHILDREN = {'learning_tasks':('plan','learning_plans'),'application_versions':('application','applications'),'application_events':('application','applications'),'application_followups':('application','applications'),'application_context':('application','applications')}
 
 
@@ -18,9 +18,11 @@ def register_privacy(app):
     def privacy_page():
         account=account_row()
         owner=account['id']
-        if request.method=='GET':
-            return render_template('privacy.html')
-        if not check_password_hash(account['password'],request.form.get('password','')[:256]):
+        import time
+        recent_google = 0 <= time.time() - session.get("google_reauth",0) <= 300
+        if request.method == "GET":
+            return render_template("privacy.html", recent_google=recent_google)
+        if not recent_google and not check_password_hash(account['password'],request.form.get('password','')[:256]):
             abort(403,'Password confirmation failed.')
         tables={r[0] for r in g.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         action=request.form.get('action')

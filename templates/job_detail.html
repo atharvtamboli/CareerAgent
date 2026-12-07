@@ -4,18 +4,17 @@
 <div class="page-intro"><div><p>{{ job.company }}</p><h1>{{ job.title }}</h1><p>{{ job.location or 'Location not specified' }}</p></div><a class="button button-dark" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Official employer listing</a></div>
 <div class="feed-layout detail-layout"><section class="panel profile-form">
   <h2>Employer description</h2>
-  {% if not job.active %}<p class="pill pill-orange">Closed in employer feed</p>{% elif job.source_error %}<p class="pill pill-orange">Cached listing � refresh failed</p>{% endif %}
+  {% if not job.active %}<p class="pill pill-orange">Closed in employer feed</p>{% elif job.source_error %}<p class="pill pill-orange">Cached listing · refresh failed</p>{% endif %}
   <p>Last successful source refresh: {{ job.last_success|time_label }}</p>
   <p>Application deadline: {{ deadline or 'Unspecified by supported date extraction' }}</p>
-  {% if deadline_evidence %}<p>{{ deadline_evidence.evidence }}{% if deadline_evidence.time %} � {{ deadline_evidence.time }} {{ deadline_evidence.timezone or 'Timezone unspecified' }}{% endif %}</p>{% endif %}
+  {% if deadline_evidence %}<p>{{ deadline_evidence.evidence }}{% if deadline_evidence.time %} · {{ deadline_evidence.time }} {{ deadline_evidence.timezone or 'Timezone unspecified' }}{% endif %}</p>{% endif %}
   {% if metadata.workplace %}<p>Workplace: {{ metadata.workplace }}</p>{% endif %}
   {% if metadata.employment_type %}<p>Employment: {{ metadata.employment_type }}</p>{% endif %}
   <ul class="description-list">{% for point in job.description|description_points %}<li>{{ point }}</li>{% endfor %}</ul>
 </section><aside class="feed-side"><section class="panel small-panel"><h2>Eligibility evidence</h2>
 <p>{{ 'Explicit conflict' if conflicts else 'Needs review' if review else 'No detected explicit conflict' }}</p><ul>{% for item in requirement_evidence %}<li id="requirement-{{ item.id }}">{{ item.message }}</li>{% endfor %}</ul><p>Confirm full requirements with the employer.</p>
-{% if skill_evidence %}<h3>Skill evidence</h3>{% for skill,covered,excerpt in skill_evidence %}<details><summary>{{ skill }} � {{ 'Profile evidence found' if covered else 'Unverified in profile' }}</summary><p>{{ excerpt }}</p></details>{% endfor %}{% endif %}
+{% if skill_evidence %}<h3>Skill evidence</h3>{% for skill,covered,excerpt in skill_evidence %}<details><summary>{{ skill }} · {{ 'Profile evidence found' if covered else 'Unverified in profile' }}</summary><p>{{ excerpt }}</p></details>{% endfor %}{% endif %}
 {% if session.owner and job.active %}<form method="post" action="{{ url_for('start_application') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="company" value="{{ job.company }}"><input type="hidden" name="job_id" value="{{ job.id }}"><button class="button button-primary">Prepare application</button></form><p><a href="{{ url_for('coach',company=job.company,job_id=job.id) }}">Prepare for this role</a></p>{% endif %}
 {% if session.owner %}<form method="post" action="{{ url_for('set_reminder') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="company" value="{{ job.company }}"><input type="hidden" name="job_id" value="{{ job.id }}"><div class="form-field"><label for="due">Personal deadline reminder</label><input type="date" name="due" id="due" value="{{ reminder or '' }}"></div><button class="button button-ghost">Save or clear reminder</button></form>{% endif %}
 </section></aside></div>
 {% endblock %}
-

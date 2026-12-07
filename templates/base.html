@@ -32,12 +32,11 @@
       <a class="brand" href="{{ url_for('home') if session.owner else url_for('account') }}"><img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="37" height="37">Career<span>Agent</span></a>
       <nav class="workspace-nav" aria-label="Workspace">
         <span class="nav-caption">Workspace</span>
-        {% if session.owner %}<a class="{{ 'active' if request.endpoint == 'calendar_page' else '' }}" href="{{ url_for('calendar_page') }}"><svg><use href="#i-clock"/></svg> Calendar</a><a href="{{ url_for('privacy_page') }}"><svg><use href="#i-user"/></svg> Account privacy</a>{% endif %}
         {% if session.owner %}<a class="{{ 'active' if request.endpoint == 'home' else '' }}" href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}aria-current="page"{% endif %}><svg><use href="#i-grid"/></svg> Home</a>{% endif %}
         <a class="{{ 'active' if request.endpoint == 'openings' else '' }}" href="{{ url_for('openings') }}" {% if request.endpoint == 'openings' %}aria-current="page"{% endif %}><svg><use href="#i-grid"/></svg> Opportunities</a>
         <a class="{{ 'active' if request.endpoint in ('discover_web','import_board') else '' }}" href="{{ url_for('discover_web') }}" {% if request.endpoint == 'discover_web' %}aria-current="page"{% endif %}><svg><use href="#i-search"/></svg> Discover</a>
         <a class="{{ 'active' if request.endpoint == 'profile' else '' }}" href="{{ url_for('profile') }}" {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}><svg><use href="#i-resume"/></svg> Resume lab</a>
-        <a class="{{ 'active' if request.endpoint == 'sources' else '' }}" href="{{ url_for('sources') }}" {% if request.endpoint == 'sources' %}aria-current="page"{% endif %}><svg><use href="#i-source"/></svg> Connected sources</a>
+        <a class="{{ 'active' if request.endpoint == 'sources' else '' }}" href="{{ url_for('sources') }}" {% if request.endpoint == 'sources' %}aria-current="page"{% endif %}><svg><use href="#i-source"/></svg> Listing sources</a>
         {% if session.owner %}<a class="{{ 'active' if request.endpoint == 'alerts' else '' }}" href="{{ url_for('alerts') }}" {% if request.endpoint == 'alerts' %}aria-current="page"{% endif %}><svg><use href="#i-clock"/></svg> Alerts &amp; saved jobs</a>{% endif %}
         
         <a class="{{ 'active' if request.endpoint in ('applications','application') else '' }}" href="{{ url_for('applications') }}"><svg><use href="#i-briefcase"/></svg> My applications</a>
@@ -45,6 +44,7 @@
         <a class="{{ 'active' if request.endpoint == 'coach' else '' }}" href="{{ url_for('coach') }}" {% if request.endpoint == 'coach' %}aria-current="page"{% endif %}><svg><use href="#i-spark"/></svg> Career coach</a>
       </nav>
       <div class="sidebar-bottom">
+        {% if session.owner %}<a class="{{ 'active' if request.endpoint == 'calendar_page' else '' }}" href="{{ url_for('calendar_page') }}"><svg><use href="#i-clock"/></svg> Calendar</a><a href="{{ url_for('privacy_page') }}"><svg><use href="#i-user"/></svg> Account privacy</a>{% endif %}
         {% if session.owner %}
         <a class="mini-profile" href="{{ url_for('profile') }}"><span class="avatar"><svg><use href="#i-user"/></svg></span><span><strong>Student profile</strong><small>Manage your preferences</small></span></a>
         <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="quiet-btn" type="submit"><svg><use href="#i-logout"/></svg> Sign out</button></form>
@@ -57,7 +57,7 @@
     <div class="app-content">
       <header class="app-header">
         <div class="breadcrumb"><span>Workspace</span><svg><use href="#i-chevron"/></svg><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
-        <a class="header-chip" href="{{ url_for('sources') }}"><svg><use href="#i-source"/></svg> Feed status</a>
+        <a class="header-chip" href="{{ url_for('sources') }}"><svg><use href="#i-source"/></svg> Listing sources</a>
       </header>
       <main id="main" class="app-main">
         {% if message %}<div role="alert" class="alert"><svg><use href="#i-info"/></svg><span>{{ message }}</span></div>{% endif %}
@@ -65,7 +65,7 @@
   {% block body %}{% endblock %}
   </main>
   {% if not landing %}
-    <footer class="app-footer"><span>Career Agent</span><span>Employer listings � Student-first matching</span></footer>
+    <footer class="app-footer"><span>Career Agent</span><span>Employer listings · Student-first matching</span></footer>
     </div>
   </div>
   {% else %}
@@ -73,4 +73,3 @@
   {% endif %}
 </body>
 </html>
-

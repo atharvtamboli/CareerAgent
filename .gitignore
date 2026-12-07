@@ -19,3 +19,7 @@ docs/CRITICAL_MILESTONES.md
 docs/ARCHITECTURE.md
 docs/career-agent-architecture.svg
 
+node_modules/
+.next/
+.env.local
+!.env.example

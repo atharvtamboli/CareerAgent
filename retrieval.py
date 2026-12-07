@@ -158,4 +158,3 @@ def lexical_scores(database, fields):
 
 if __name__ == "__main__":
     print("New public vectors:",index_vectors(Path(__file__).resolve().parent/"career.sqlite"))
-

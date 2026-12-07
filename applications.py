@@ -72,6 +72,25 @@ def register_applications(app, profilepath, jobpath):
             abort(404)
         return row
 
+    @app.get("/api/v1/me/applications")
+    def application_list():
+        owner = session.get("owner")
+        if not owner:
+            abort(401)
+        before = request.args.get("before")
+        params = [owner]
+        condition = ""
+        if before is not None:
+            if not re.fullmatch(r"[1-9][0-9]{0,18}", before) or int(before) > 2**63 - 1:
+                abort(422)
+            condition = " AND id < ?"
+            params.append(int(before))
+        rows = g.db.execute("SELECT id,title,company,status FROM applications WHERE owner=?" +
+                            condition + " ORDER BY id DESC LIMIT 26", params).fetchall()
+        items = [dict(title=row["title"], company=row["company"], status=row["status"],
+                      detail=url_for("application",identifier=row["id"])) for row in rows[:25]]
+        return dict(items=items, next_cursor=str(rows[24]["id"]) if len(rows)>25 else None)
+
     @app.get("/applications")
     def applications():
         if "owner" not in session:
@@ -184,4 +203,3 @@ def register_applications(app, profilepath, jobpath):
         output.seek(0)
         return send_file(output, as_attachment=True, download_name=f"{kind}-v{version_id}.docx",
                          mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-

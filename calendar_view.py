@@ -1,7 +1,7 @@
 """Owner-scoped calendar for confirmed personal dates; no external sync."""
 from datetime import date, timedelta
 import json
-from flask import Response, g, redirect, render_template, session, url_for
+from flask import abort, Response, g, redirect, render_template, session, url_for
 
 
 def calendar_events(db, owner):
@@ -20,6 +20,14 @@ def calendar_events(db, owner):
 
 
 def register_calendar(app):
+    @app.get("/api/v1/me/calendar")
+    def calendar_list():
+        owner = session.get("owner")
+        if not owner:
+            abort(401)
+        events = calendar_events(g.db, owner)
+        return dict(items=[dict(id=key,date=due,title=title,detail=link) for key,due,title,link in events])
+
     @app.get('/calendar')
     def calendar_page():
         if not session.get('owner'):
@@ -44,4 +52,3 @@ def register_calendar(app):
             lines.extend(['BEGIN:VEVENT',f'UID:{uid}@career-agent.local','DTSTAMP:'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'),'DTSTART;VALUE=DATE:'+day.strftime('%Y%m%d'),'DTEND;VALUE=DATE:'+(day+timedelta(days=1)).strftime('%Y%m%d'),'SUMMARY:'+escape(title),'END:VEVENT'])
         lines.append('END:VCALENDAR')
         return Response('\r\n'.join(lines)+'\r\n',mimetype='text/calendar',headers={'Content-Disposition':'attachment; filename="career-calendar.ics"'})
-

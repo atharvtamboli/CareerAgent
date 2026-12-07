@@ -20,7 +20,7 @@ MONTHS = {name[:3].lower(): index for index, name in enumerate(
 MONTH = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
 DATE_TEXT = rf"(?:20\d{{2}}-\d{{2}}-\d{{2}}|{MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d{{2}}|\d{{1,2}}(?:st|nd|rd|th)?\s+{MONTH},?\s+20\d{{2}}|\d{{1,2}}/\d{{1,2}}/20\d{{2}})"
 DEADLINE = re.compile(r"\b(?:application deadline|deadline to apply|last date to apply|apply by|applications? (?:close[sd]?|must be (?:submitted|received) by))"
-                      rf"(?:\s+(?:is|on|by|of))*\s*[:--]?\s*({DATE_TEXT})\b", re.I)
+                      rf"(?:\s+(?:is|on|by|of))*\s*[:–-]?\s*({DATE_TEXT})\b", re.I)
 
 
 def deadline_details(description):
@@ -322,4 +322,3 @@ if __name__ == "__main__":
         if args.once:
             break
         time.sleep(5)
-

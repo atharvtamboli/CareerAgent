@@ -56,7 +56,7 @@ _ABBREVIATION = re.compile(
 def description_points(text):
     """Keep original order, numbers and qualifiers; never invent section headings."""
     points = []
-    for line in re.split(r"[\n\r??]+", text or ""):
+    for line in re.split(r"[\n\r•●▪]+", text or ""):
         line = re.sub(r"^\s*[-*]\s+", "", line).strip()
         if not line:
             continue
@@ -73,7 +73,7 @@ def description_points(text):
 
 _SECTION = re.compile(
     r"^(?:minimum qualifications|basic qualifications|required qualifications|qualifications|"
-    r"requirements|eligibility|what (?:we['']re looking for|you['']ll (?:do|bring))|"
+    r"requirements|eligibility|what (?:we['’]re looking for|you['’]ll (?:do|bring))|"
     r"who you are|responsibilities|your role|what you will do)\s*:?$", re.I)
 _LOW_PRIORITY = re.compile(
     r"\b(?:equal opportunity|discrimina\w*|protected (?:class|characteristic)|reasonable accommodation|"
@@ -82,7 +82,7 @@ _REQUIREMENT = re.compile(
     r"\b(?:must|required|currently enrolled|eligible|eligibility|graduat(?:e|ion|ing)|"
     r"final[- ]year|penultimate|experience (?:with|in)|proficien\w*|\d+\+? years?|apply by|deadline)\b", re.I)
 _DUTY = re.compile(
-    r"^(?:(?:you (?:will|would)|you['']ll|this role will)\s+)?"
+    r"^(?:(?:you (?:will|would)|you['’]ll|this role will)\s+)?"
     r"(?:build|develop|design|implement|own|deliver|work|contribute|collaborate|manage|support|"
     r"maintain|create|analy[sz]e|research|monitor|test|lead|drive|partner|optimi[sz]e)\b", re.I)
 
@@ -108,4 +108,3 @@ def highlights(points):
             ranked.append((score - (len(point) > 450) * 2, index, point))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     return [point for _, _, point in sorted(ranked[:4], key=lambda item: item[1])]
-

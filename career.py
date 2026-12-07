@@ -232,13 +232,13 @@ def render(db):
     blocks = ['<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Career Agent</title>',
               '<style>body{font:16px/1.5 system-ui;max-width:850px;margin:auto;padding:24px;color:#18312b;background:#fafbf8}summary{cursor:pointer;padding:12px 0}details{border-bottom:1px solid #c9d7ce}a{color:#00634e}</style><main><h1>Career Agent</h1><h2>Source health</h2>']
     for company, attempted, error in db.execute("SELECT * FROM health ORDER BY company"):
-        status = "Refresh failed � " + error if error else "Updated"
-        blocks.append(f"<p>{esc(company)} � {esc(status)} � {esc(attempted)}</p>")
+        status = "Refresh failed · " + error if error else "Updated"
+        blocks.append(f"<p>{esc(company)} · {esc(status)} · {esc(attempted)}</p>")
     rows = db.execute("SELECT company,title,location,url,description,seen FROM jobs WHERE active=1 ORDER BY company,title").fetchall()
     blocks.append(f"<h2>Openings ({len(rows)})</h2>")
     for company,title,location,url,description,seen in rows:
         points = "".join(f"<li>{esc(point)}</li>" for point in description_points(description))
-        blocks.append(f"<details><summary>{esc(title)} � {esc(company)} � {esc(location)}</summary><ul>{points}</ul><p>Last seen {esc(seen)}</p><a href='{esc(url)}'>View employer posting</a></details>")
+        blocks.append(f"<details><summary>{esc(title)} · {esc(company)} · {esc(location)}</summary><ul>{points}</ul><p>Last seen {esc(seen)}</p><a href='{esc(url)}'>View employer posting</a></details>")
     return "\n".join(blocks) + "</main>"
 
 
@@ -342,4 +342,3 @@ if __name__ == "__main__":
     from retrieval import index_vectors
     print("New public vectors:", index_vectors(ROOT / "career.sqlite"), flush=True)
     sys.exit(status)
-

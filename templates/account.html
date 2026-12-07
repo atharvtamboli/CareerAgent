@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Career Agent - Your next opportunity{% endblock %}
+{% block title %}Career Agent — Your next opportunity{% endblock %}
 {% block body %}
 <section class="hero container">
   <div class="hero-copy">
@@ -10,7 +10,7 @@
       <a class="button button-primary button-large" href="#account">Upload your CV <svg><use href="#i-arrow"/></svg></a>
       <a class="button button-ghost button-large" href="{{ url_for('openings', mode='all') }}">Explore opportunities</a>
     </div>
-    <div class="hero-trust"><svg><use href="#i-shield"/></svg> Private profile � Direct employer links</div>
+    <div class="hero-trust"><svg><use href="#i-shield"/></svg> Private profile · Direct employer links</div>
   </div>
   <div class="hero-stage motion-scene" aria-label="Illustration of an agent connecting students to opportunities">
     <div class="scene-top"><span><span class="status-dot"></span> Opportunity network</span><span class="scene-caption">Illustrative preview</span></div>
@@ -49,8 +49,8 @@
       <g transform="translate(319 234)"><rect x="-39" y="-3" width="86" height="23" rx="11" fill="#fffdf5" stroke="#d7c5ad"/><text x="4" y="12" font-size="10" text-anchor="middle" fill="#5e4b36" font-weight="600">Your profile</text></g>
     </svg>
     <div class="floating-card opportunity-signal"><span class="signal-icon"><svg><use href="#i-spark"/></svg></span><div><strong>Opportunity found</strong><small>Matched to your skills</small></div></div>
-    <div class="floating-card opportunity-profile"><svg><use href="#i-resume"/></svg><div><strong>Profile connected</strong><small>Skills � Location � Interests</small></div></div>
-    <div class="scene-bottom"><span>{{ available }} indexed openings</span><span>{{ healthy }} working employer feeds</span></div>
+    <div class="floating-card opportunity-profile"><svg><use href="#i-resume"/></svg><div><strong>Profile connected</strong><small>Skills · Location · Interests</small></div></div>
+    <div class="scene-bottom"><span>{{ available }} indexed openings</span></div>
   </div>
 </section>
 <section class="trust-band container" aria-label="Platform capabilities">
@@ -95,5 +95,4 @@
     </form>
   </div>
 </section>
-{% endblock %}
-
+{% if config.GOOGLE_LOGIN_ENABLED %}<form method="post" action="{{ url_for('google_start') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-dark">Continue with Google</button></form>{% endif %}{% endblock %}

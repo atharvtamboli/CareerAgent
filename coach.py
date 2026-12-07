@@ -33,7 +33,34 @@ def register_coach(app, dbpath, jobpath):
             company TEXT, job_id TEXT, revision TEXT, title TEXT, hours INTEGER, created TEXT,
             UNIQUE(owner,company,job_id,revision));
             CREATE TABLE IF NOT EXISTS learning_tasks(id INTEGER PRIMARY KEY, plan INTEGER NOT NULL,
-            skill TEXT, objective TEXT, due TEXT, completed INTEGER DEFAULT 0, notes TEXT DEFAULT '');''')
+            skill TEXT, objective TEXT, due TEXT, completed INTEGER DEFAULT 0, notes TEXT DEFAULT '');
+            CREATE INDEX IF NOT EXISTS learning_tasks_plan ON learning_tasks(plan);''')
+
+    @app.get("/api/v1/me/learning-plans")
+    def learning_plans():
+        owner = session.get("owner")
+        if not owner:
+            abort(401)
+        cursor = request.args.get("before")
+        if cursor is not None and (not re.fullmatch(r"[1-9][0-9]{0,18}", cursor)
+                                   or int(cursor) > 2**63 - 1):
+            abort(422)
+        rows = g.db.execute("""
+            WITH page AS (
+                SELECT id,title,company,job_id,hours FROM learning_plans
+                WHERE owner=? AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT 26
+            )
+            SELECT p.*, count(t.id) AS total,
+                count(CASE WHEN t.completed=1 THEN 1 END) AS completed,
+                min(CASE WHEN t.completed=0 THEN nullif(t.due,'') END) AS next_due
+            FROM page p LEFT JOIN learning_tasks t ON t.plan=p.id
+            GROUP BY p.id ORDER BY p.id DESC
+        """, (owner, int(cursor) if cursor else None, int(cursor) if cursor else None)).fetchall()
+        items = [dict(title=row["title"],company=row["company"],hours=row["hours"],
+                      total=row["total"],completed=row["completed"],next_due=row["next_due"],
+                      detail=url_for("coach",company=row["company"],job_id=row["job_id"],plan=row["id"]))
+                 for row in rows[:25]]
+        return dict(items=items,next_cursor=str(rows[24]["id"]) if len(rows)>25 else None)
 
     @app.route("/coach", methods=['GET','POST'])
     def coach():
@@ -98,4 +125,3 @@ def register_coach(app, dbpath, jobpath):
         plans = g.db.execute('SELECT * FROM learning_plans WHERE owner=? ORDER BY id DESC',(owner,)).fetchall()
         return render_template("coach.html", job=job, points=points, fields=fields, checks=conflicts+notes,
                                covered=covered, gaps=gaps,evidence_rows=evidence_rows,plan=plan,tasks=tasks,plans=plans,resources=RESOURCES,ai_available=ai_enabled(),generated=generated,ai_error=ai_error)
-

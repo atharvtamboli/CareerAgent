@@ -6,7 +6,7 @@
 <section class="panel profile-form">
 {% if enabled %}
 <p><a href="{{ url_for('gmail') }}">Connect Gmail and select placement emails</a></p>
-{% if preview %}<section class="panel profile-form"><h2>Review {{ preview|length }} imported records</h2><p>Confirm the source and deadline before saving. Cancel to correct inputs.</p>{% for item in preview %}<p><strong>{{ item.company }} � {{ item.title }}</strong> - {{ item.deadline or 'No confirmed deadline' }}</p><details><summary>Notice text</summary><p>{{ item.description }}</p></details>{% endfor %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button name="action" value="confirm_preview" class="button button-primary">Confirm import</button> <button name="action" value="cancel_preview" class="button button-ghost">Cancel</button></form></section>{% endif %}
+{% if preview %}<section class="panel profile-form"><h2>Review {{ preview|length }} imported records</h2><p>Confirm the source and deadline before saving. Cancel to correct inputs.</p>{% for item in preview %}<p><strong>{{ item.company }} · {{ item.title }}</strong> — {{ item.deadline or 'No confirmed deadline' }}</p><details><summary>Notice text</summary><p>{{ item.description }}</p></details>{% endfor %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button name="action" value="confirm_preview" class="button button-primary">Confirm import</button> <button name="action" value="cancel_preview" class="button button-ghost">Cancel</button></form></section>{% endif %}
 <form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-ghost" name="action" value="revoke">Revoke consent and delete imports</button></form>
 <h2>College placement CSV</h2><p>Use an authorized export with columns company, title, description, location, url, deadline (YYYY-MM-DD).</p>
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="preview" value="1"><label for="campus-file">Placement CSV</label><input id="campus-file" type="file" name="file" accept=".csv" required><button class="button button-primary" name="action" value="campus">Preview CSV</button></form>
@@ -24,8 +24,8 @@
 {% endif %}
 </section>
 <h2>Imported opportunities</h2>
-{% for row in rows %}<article class="job-card"><span class="pill">{{ row.kind }} � Review original source</span><h3>{{ row.job.title }}</h3><p>{{ row.job.company }} � {{ row.job.location or 'Location unspecified' }}</p>
-{% if row.job.deadline %}<p>Deadline {{ row.job.deadline }} {% if row.job.deadline < today %}� Closed by date{% endif %}</p>{% endif %}
+{% for row in rows %}<article class="job-card"><span class="pill">{{ row.kind }} · Review original source</span><h3>{{ row.job.title }}</h3><p>{{ row.job.company }} · {{ row.job.location or 'Location unspecified' }}</p>
+{% if row.job.deadline %}<p>Deadline {{ row.job.deadline }} {% if row.job.deadline < today %}· Closed by date{% endif %}</p>{% endif %}
 {% for note in row.conflicts + row.notes %}<p>{{ note }}</p>{% endfor %}
 {% if row.job.url %}<a class="button button-dark" href="{{ row.job.url }}" target="_blank" rel="noopener noreferrer">Open original listing</a>{% endif %}
 <details><summary>Original notice</summary><ul class="description-list">{% for point in row.job.description|description_points %}<li>{{ point }}</li>{% endfor %}</ul></details>
@@ -34,4 +34,3 @@
 <form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="fingerprint" value="{{ row.fingerprint }}"><button class="quiet-btn" name="action" value="delete">Remove notice</button></form></article>
 {% else %}<p>No imported notices yet.</p>{% endfor %}
 {% endblock %}
-

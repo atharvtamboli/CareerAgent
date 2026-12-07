@@ -35,4 +35,3 @@ def coach_response(job, fields, question, points):
         raise ValueError('Local model response too large.')
     answer=json.loads(raw)['message']['content'][:6000]
     return {'answer':answer,'evidence':evidence}
-

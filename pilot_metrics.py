@@ -35,4 +35,3 @@ if __name__=='__main__':
     if args.monthly_cost_inr is not None and args.monthly_cost_inr<0:
         parser.error('Cost must be nonnegative.')
     print(json.dumps(summarize(Path(__file__).resolve().parent,args.monthly_cost_inr),indent=2))
-

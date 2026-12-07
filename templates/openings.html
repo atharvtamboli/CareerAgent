@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Opportunities - Career Agent{% endblock %}
+{% block title %}Opportunities — Career Agent{% endblock %}
 {% block breadcrumb %}Opportunities{% endblock %}
 {% block body %}
 <div class="page-intro">
   <div><div class="eyebrow"><span class="status-dot"></span> Opportunity workspace</div><h1>{% if fields.get('name') %}Welcome, {{ fields['name'].split()[0] }}.{% else %}Find your next opportunity.{% endif %}</h1><p>Explore employer listings, discover new roles and find your fit.</p></div>
-  {% if session.owner %}<form method="post" action="{{ url_for('refresh_openings') }}" data-busy="Refreshing employer feeds."><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-ghost" type="submit"><svg><use href="#i-refresh"/></svg> Refresh feeds</button></form>{% endif %}
+  {% if g.operator %}<form method="post" action="{{ url_for('refresh_openings') }}" data-busy="Refreshing employer feeds…"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-ghost" type="submit"><svg><use href="#i-refresh"/></svg> Refresh feeds</button></form>{% endif %}
 </div>
 <div class="stats">
   <article class="stat"><div class="stat-top"><span>Indexed openings</span><span class="stat-icon neutral"><svg><use href="#i-briefcase"/></svg></span></div><strong>{{ available }}</strong><small>From employer career boards</small></article>
   <article class="stat featured"><div class="stat-top"><span>{{ 'Profile matches' if personalized and has_profile else 'Search results' }}</span><span class="stat-icon orange"><svg><use href="#i-spark"/></svg></span></div><strong>{{ total }}</strong><small>{{ 'Matched to your preferences' if personalized and has_profile else 'In the current view' }}</small></article>
-  <article class="stat"><div class="stat-top"><span>Healthy feeds</span><span class="stat-icon green"><svg><use href="#i-source"/></svg></span></div><strong>{{ health|selectattr('error','none')|list|length }}<small> / {{ health|length }}</small></strong><a class="stat-link" href="{{ url_for('sources') }}">View all sources <svg><use href="#i-arrow"/></svg></a></article>
+{% if g.operator %}  <article class="stat"><div class="stat-top"><span>Healthy feeds</span><span class="stat-icon green"><svg><use href="#i-source"/></svg></span></div><strong>{{ health|selectattr('error','none')|list|length }}<small> / {{ health|length }}</small></strong><a class="stat-link" href="{{ url_for('sources') }}">View all sources <svg><use href="#i-arrow"/></svg></a></article>{% endif %}
 </div>
 {% if failed_sources %}<div class="feed-notice"><svg><use href="#i-info"/></svg><span>{{ failed_sources|length }} employer feed{{ 's' if failed_sources|length != 1 else '' }} could not refresh. Previous listings may be outdated.</span><a href="{{ url_for('sources') }}">View status</a></div>{% endif %}
 <div class="feed-layout">
   <div class="feed-main">
     <section class="panel filter-panel">
-      <form method="get" action="{{ url_for('openings') }}" data-busy="Searching.">
+      <form method="get" action="{{ url_for('openings') }}" data-busy="Searching…">
         <label for="job-search" class="sr-only">Search jobs</label>
         <div class="search-field"><svg><use href="#i-search"/></svg><input type="search" id="job-search" name="q" value="{{ query }}" placeholder="Search role, company, skill or location"><button class="button button-dark" type="submit" name="mode" value="{{ mode }}">Search</button></div>
         <div class="feed-tabs">
@@ -30,7 +30,7 @@
         </div>
       </form>
     </section>
-    {% if session.owner %}<section class="panel profile-form"><h2>Private campus and inbox notices</h2><p>Imported notices require original-source verification. Find them in All openings or Needs review.</p><a href="{{ url_for('integrations') }}">Manage imports</a>{% for row in notices[:25] %}<article class="job-bottom"><div><span class="pill">{{ row.kind }} � Private</span><h3>{{ row.job.title }}</h3><p>{{ row.job.company }} � {{ row.job.location or 'Location unknown' }}</p>{% for reason in row.conflicts + row.notes %}<p>{{ reason }}</p>{% endfor %}{% if row.job.deadline %}<p>Due {{ row.job.deadline }}</p>{% endif %}</div><a class="button button-ghost" href="{{ url_for('integrations') }}">Review notice</a></article>{% endfor %}{% if notices|length > 25 %}<p>Showing 25 of {{ notices|length }} notices. See all in Campus and inbox.</p>{% endif %}</section>{% endif %}
+    {% if session.owner %}<section class="panel profile-form"><h2>Private campus and inbox notices</h2><p>Imported notices require original-source verification. Find them in All openings or Needs review.</p><a href="{{ url_for('integrations') }}">Manage imports</a>{% for row in notices[:25] %}<article class="job-bottom"><div><span class="pill">{{ row.kind }} · Private</span><h3>{{ row.job.title }}</h3><p>{{ row.job.company }} · {{ row.job.location or 'Location unknown' }}</p>{% for reason in row.conflicts + row.notes %}<p>{{ reason }}</p>{% endfor %}{% if row.job.deadline %}<p>Due {{ row.job.deadline }}</p>{% endif %}</div><a class="button button-ghost" href="{{ url_for('integrations') }}">Review notice</a></article>{% endfor %}{% if notices|length > 25 %}<p>Showing 25 of {{ notices|length }} notices. See all in Campus and inbox.</p>{% endif %}</section>{% endif %}
     <div class="result-heading"><h2>{{ 'Eligibility needs review' if mode=='review' else 'Outside your criteria' if mode=='excluded' else 'Recommended for you' if personalized and has_profile else 'Available opportunities' }}</h2><span>{{ total }} results from {{ available }} indexed employer openings</span></div>
     {% for job, matches, location_match in results %}
       {% set conflicts, notes = eligibility(job, fields) %}
@@ -49,7 +49,7 @@
           <div class="match-box"><div class="match-title"><svg><use href="#i-spark"/></svg><strong>{{ 'Matched to your profile' if matches else 'Matches your preferences' }}</strong></div>
             {% if matches %}<div class="chips">{% for skill in matches %}<span class="skill-chip">{{ skill }}</span>{% endfor %}</div>{% endif %}
             
-            <p>{{ 'Preferred location matched. ' if location_match else '' }}Review the employer's full eligibility requirements.</p>
+            <p>{{ 'Preferred location matched. ' if location_match else '' }}Review the employer’s full eligibility requirements.</p>
           </div>
         {% endif %}
         {% if key_points %}<ul class="description-list job-highlights" aria-label="Role highlights">{% for point in key_points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
@@ -58,7 +58,7 @@
           <ul>{% for reason in conflicts + notes %}<li>{{ reason }}</li>{% endfor %}</ul>
         </div>{% endif %}
         {% if personalized and not (notes or conflicts) %}<p class="deadline-line">Academic eligibility unconfirmed. Check with the employer.</p>{% endif %}
-        {% if deadline %}<p class="deadline-line">Application deadline � <time datetime="{{ deadline.isoformat() }}">{{ deadline.strftime('%d %b %Y') }}</time></p>{% endif %}
+        {% if deadline %}<p class="deadline-line">Application deadline · <time datetime="{{ deadline.isoformat() }}">{{ deadline.strftime('%d %b %Y') }}</time></p>{% endif %}
         {% if session.owner %}
         <a class="text-link" href="{{ url_for('coach', company=job.company, job_id=job.id) }}">Prepare for this role</a>
         <form method="post" action="{{ url_for('start_application') }}" class="feedback-actions"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="company" value="{{ job.company }}"><input type="hidden" name="job_id" value="{{ job.id }}"><button class="button button-primary button-small">Prepare application</button></form>
@@ -68,7 +68,7 @@
           <button name="state" value="{{ 'clear' if state == 'saved' else 'saved' }}" class="button button-ghost button-small">{{ 'Remove from saved' if state == 'saved' else 'Save opening' }}</button>
           <button name="state" value="{{ 'clear' if state == 'dismissed' else 'dismissed' }}" class="quiet-btn">{{ 'Undo dismissal' if state == 'dismissed' else 'Dismiss' }}</button>
         </form>{% endif %}
-        <div class="job-bottom"><span class="source-note"><span class="status-dot {{ 'warning' if job.company in failed_sources else '' }}"></span>{{ 'Cached feed � recheck posting' if job.company in failed_sources else 'Employer feed' }}</span><a class="button button-dark button-small" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View &amp; apply <svg><use href="#i-external"/></svg></a></div>
+        <div class="job-bottom"><span class="source-note"><span class="status-dot {{ 'warning' if job.company in failed_sources else '' }}"></span>{{ 'Cached feed · recheck posting' if job.company in failed_sources else 'Employer feed' }}</span><a class="button button-dark button-small" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View &amp; apply <svg><use href="#i-external"/></svg></a></div>
         <details class="job-details"><summary>Job description &amp; requirements <svg><use href="#i-chevron"/></svg></summary><div class="detail-body">{% if not deadline %}<p>Deadline unspecified. Check the employer listing.</p>{% endif %}
           {% if points %}<ul class="description-list">{% for point in points %}<li>{{ point }}</li>{% endfor %}</ul>{% else %}<p>Open the employer posting for the full description.</p>{% endif %}</div></details>
       </article>
@@ -94,8 +94,7 @@
       {% endif %}
     </section>
     <section class="panel discover-promo"><span class="module-icon green"><svg><use href="#i-globe"/></svg></span><h2>Explore beyond the feed</h2><p>Search the web to find new employer boards and opportunities.</p><a class="text-link" href="{{ url_for('discover_web') }}">Discover on the web <svg><use href="#i-arrow"/></svg></a></section>
-    <section class="panel small-panel"><h2>Source coverage</h2><div class="source-mini-list">{% for source in health[:5] %}<div><span class="status-dot {{ 'warning' if source.error else '' }}"></span><span>{{ source.company }}</span><strong>{{ counts.get(source.company,0) }}</strong></div>{% endfor %}</div><a class="text-link" href="{{ url_for('sources') }}">All connected sources <svg><use href="#i-arrow"/></svg></a></section>
+{% if g.operator %}    <section class="panel small-panel"><h2>Source coverage</h2><div class="source-mini-list">{% for source in health[:5] %}<div><span class="status-dot {{ 'warning' if source.error else '' }}"></span><span>{{ source.company }}</span><strong>{{ counts.get(source.company,0) }}</strong></div>{% endfor %}</div><a class="text-link" href="{{ url_for('sources') }}">All connected sources <svg><use href="#i-arrow"/></svg></a></section>{% endif %}
   </aside>
 </div>
 {% endblock %}
-

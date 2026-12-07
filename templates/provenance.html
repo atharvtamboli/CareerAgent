@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Listing sources · CareerAgent{% endblock %}
+{% block body %}
+<h1>Where opportunities come from</h1>
+<p>Employer listings come from public career boards. Each listing links to its original posting so you can check requirements and availability before applying.</p>
+<p>Web search results and campus notices are leads. Check their original source, especially when a deadline or graduation requirement is missing.</p>
+<a class="button button-primary" href="{{ url_for('openings') }}">Browse opportunities</a>
+{% endblock %}

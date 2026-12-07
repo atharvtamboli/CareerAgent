@@ -7,21 +7,21 @@
 <div class="feed-main">
   {% if request.endpoint == 'home' %}
   <section class="panel profile-form"><h2>Welcome{{ ', ' ~ fields.name if fields.name else '' }}.</h2><p>{{ fields.roles or 'Choose your target roles to personalize your workspace.' }}</p><div class="button-row"><a class="button button-primary" href="{{ url_for('openings') }}">Find matches</a><a class="button button-ghost" href="{{ url_for('profile') }}">{{ 'Update profile' if confirmed else 'Confirm your profile' }}</a></div></section>
-  <section class="panel profile-form"><h2>Application next steps</h2>{% for item in applications %}<article class="job-bottom"><div><strong>{{ item.title }}</strong><p>{{ item.company }} � {{ item.status }}</p>{% if item.next_action %}<p>{{ item.next_action }}</p>{% endif %}{% if item.due %}<p>Follow-up: {{ item.due }}{% if item.due < today.isoformat() %} � Overdue{% endif %}</p>{% endif %}</div><a class="button button-ghost button-small" href="{{ url_for('application',identifier=item.id) }}">Open tracker</a></article>{% else %}<p>No active applications yet.</p>{% endfor %}</section>
+  <section class="panel profile-form"><h2>Application next steps</h2>{% for item in applications %}<article class="job-bottom"><div><strong>{{ item.title }}</strong><p>{{ item.company }} · {{ item.status }}</p>{% if item.next_action %}<p>{{ item.next_action }}</p>{% endif %}{% if item.due %}<p>Follow-up: {{ item.due }}{% if item.due < today.isoformat() %} · Overdue{% endif %}</p>{% endif %}</div><a class="button button-ghost button-small" href="{{ url_for('application',identifier=item.id) }}">Open tracker</a></article>{% else %}<p>No active applications yet.</p>{% endfor %}</section>
   {% endif %}
   <section class="panel profile-form"><h2>{{ unread }} unread employer alerts</h2><form method="post" action="{{ url_for('read_alerts') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button button-ghost" type="submit">Mark all read</button></form></section>
   <section class="panel profile-form"><div class="section-top"><div><h2>Upcoming deadlines</h2><p>Employer-listed dates within three days of a refresh. Confirm the closing time on the listing.</p></div></div>
-    {% for row in deadlines %}<article class="job-bottom"><div><strong>{{ row.title }}</strong><p>{{ row.company }} � {{ "Saved job" if row.saved else "Profile match" }} � Due {{ row.marker }}</p></div><a class="button button-ghost button-small" href="{{ row.url }}" target="_blank" rel="noopener noreferrer">View listing</a></article>
+    {% for row in deadlines %}<article class="job-bottom"><div><strong>{{ row.title }}</strong><p>{{ row.company }} · {{ "Saved job" if row.saved else "Profile match" }} · Due {{ row.marker }}</p></div><a class="button button-ghost button-small" href="{{ row.url }}" target="_blank" rel="noopener noreferrer">View listing</a></article>
     {% else %}{% if not imported_due and not manual_due %}<p>No upcoming deadline reminders.</p>{% endif %}{% endfor %}
-    {% for notice in imported_due %}<article class="job-bottom"><div><strong>{{ notice.title }}</strong><p>{{ notice.company }} � Imported notice � Due {{ notice.deadline }}</p></div><a class="button button-ghost button-small" href="{{ url_for('integrations') }}">Review notice</a></article>{% endfor %}
-    {% for notice in manual_due %}<article class="job-bottom"><div><strong>{{ notice.title }}</strong><p>{{ notice.company }} � Your reminder � Due {{ notice.deadline }}</p></div><a class="button button-ghost button-small" href="{{ notice.url }}" target="_blank" rel="noopener noreferrer">Review posting</a></article>{% endfor %}
+    {% for notice in imported_due %}<article class="job-bottom"><div><strong>{{ notice.title }}</strong><p>{{ notice.company }} · Imported notice · Due {{ notice.deadline }}</p></div><a class="button button-ghost button-small" href="{{ url_for('integrations') }}">Review notice</a></article>{% endfor %}
+    {% for notice in manual_due %}<article class="job-bottom"><div><strong>{{ notice.title }}</strong><p>{{ notice.company }} · Your reminder · Due {{ notice.deadline }}</p></div><a class="button button-ghost button-small" href="{{ notice.url }}" target="_blank" rel="noopener noreferrer">Review posting</a></article>{% endfor %}
   </section>
-  <section class="panel profile-form"><div class="section-top"><div><h2>Daily digest</h2><p>{{ today.strftime('%d %B %Y') }} � India time</p></div></div>
+  <section class="panel profile-form"><div class="section-top"><div><h2>Daily digest</h2><p>{{ today.strftime('%d %B %Y') }} · India time</p></div></div>
     {% for row in digest %}<article class="job-bottom"><div><strong>{{ row.title }}</strong><p>{{ row.company }}</p></div><a href="{{ row.url }}" class="button button-ghost button-small" target="_blank" rel="noopener noreferrer">View listing</a></article>
     {% else %}<p>No new profile matches recorded today.</p>{% endfor %}
   </section>
   <section class="panel profile-form"><h2>Saved opportunities</h2>
-    {% for job in saved %}<article class="job-bottom"><div><strong>{{ job.title }}</strong><p>{{ job.company }} � {{ 'Closed in feed' if not job.active else ('Feed unavailable' if job.company in failed else 'Listed in feed') }}</p><a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Employer listing</a></div>{{ clear_form(job, 'Remove') }}</article>
+    {% for job in saved %}<article class="job-bottom"><div><strong>{{ job.title }}</strong><p>{{ job.company }} · {{ 'Closed in feed' if not job.active else ('Feed unavailable' if job.company in failed else 'Listed in feed') }}</p><a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Employer listing</a></div>{{ clear_form(job, 'Remove') }}</article>
     {% else %}<p>Save a role from Opportunities to find it here.</p>{% endfor %}
   </section>
   <details class="panel profile-form"><summary>Dismissed opportunities ({{ dismissed|length }})</summary>
@@ -38,4 +38,3 @@
 </aside></div>
 {% endblock %}
 {% macro clear_form(job,label) %}<form action="{{ url_for('job_feedback') }}" method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="company" value="{{ job.company }}"><input type="hidden" name="job_id" value="{{ job.id }}"><input type="hidden" name="state" value="clear"><button class="button button-ghost button-small">{{ label }}</button></form>{% endmacro %}
-
