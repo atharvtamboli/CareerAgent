@@ -206,3 +206,19 @@ class ReleaseTests(unittest.TestCase):
             self.assertIsNone(last["items"][0]["next_due"])
             self.assertIsNone(last["next_cursor"])
             self.assertEqual(client.get(endpoint+"?before=-1").status_code,422)
+
+    def test_private_reads_ignore_requested_owner(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            app = create_app(root/"private.sqlite", "test", root/"jobs.sqlite")
+            a, b = app.test_client(), app.test_client()
+            with sqlite3.connect(root/"private.sqlite") as db:
+                db.executemany("INSERT INTO applications(owner,company,job_id,title) VALUES(?,?,?,?)",
+                               [(1,"Employer","a","Alice private"),(2,"Employer","b","Bob private")])
+            for client, owner, other, title in [(a,1,2,"Alice private"),(b,2,1,"Bob private")]:
+                with client.session_transaction() as session:
+                    session["owner"] = owner
+                response = client.get("/api/v1/me/applications", query_string={"owner":other})
+                self.assertEqual(response.status_code,200)
+                self.assertEqual([row["title"] for row in response.json["items"]],[title])
+            self.assertEqual(app.test_client().get("/api/v1/me/applications?owner=1").status_code,401)
