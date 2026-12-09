@@ -11,6 +11,8 @@ import sys
 from contextlib import closing
 from pathlib import Path
 from datetime import datetime
+from threading import BoundedSemaphore
+from time import monotonic
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -21,18 +23,23 @@ from pypdf import PdfReader
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, repair_spacing, suggestions
+from resume_ocr import OCRUnavailable, scanned_page_text
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 2 * 1024 * 1024
+EXTRACT_SLOTS = BoundedSemaphore(2)
 
 
 def extract(filename, data):
+    if len(data) > LIMIT:
+        raise ValueError("Document too large")
     suffix = Path(filename).suffix.lower()
     if suffix == ".txt":
         text = data.decode("utf-8-sig")
         if "\x00" in text:
             raise ValueError("Invalid text")
     elif suffix == ".pdf" and data.startswith(b"%PDF-"):
+        deadline = monotonic() + 15
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted or len(reader.pages) > 20:
             raise ValueError("Unsupported PDF")
@@ -40,6 +47,17 @@ def extract(filename, data):
         for page in reader.pages:
             layout = page.extract_text(extraction_mode="layout") or page.extract_text() or ""
             pages.append(repair_spacing(layout))
+        scanned = [index for index, page in enumerate(pages)
+                   if sum(char.isalnum() for char in page) < 20 and reader.pages[index].images]
+        try:
+            ocr = scanned_page_text(data, scanned, deadline)
+        except OCRUnavailable:
+            if not any(page.strip() for page in pages):
+                raise
+            ocr = {}
+        for index, page in ocr.items():
+            if sum(char.isalnum() for char in page) > sum(char.isalnum() for char in pages[index]):
+                pages[index] = repair_spacing(page)
         text = "\n".join(pages)
     elif suffix == ".docx":
         with ZipFile(io.BytesIO(data)) as archive:
@@ -428,6 +446,8 @@ def create_app(database=None, secret=None, jobs_database=None):
         if request.method == "POST":
             if request.form.get("action") == "upload":
                 upload = request.files.get("cv")
+                if not EXTRACT_SLOTS.acquire(blocking=False):
+                    return "Résumé processing is busy. Retry shortly.", 503, {"Retry-After": "5"}
                 try:
                     if not upload or not upload.filename:
                         raise ValueError("Missing file")
@@ -437,12 +457,19 @@ def create_app(database=None, secret=None, jobs_database=None):
                     parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract",Path(upload.filename).name],
                                             input=data,capture_output=True,timeout=20,check=True)
                     evidence = parsed.stdout.decode("utf-8")
-                except Exception:
-                    message = "Use a readable TXT, DOCX, or text PDF under 2 MB. PDFs support up to 20 pages."
+                except subprocess.CalledProcessError as exc:
+                    if exc.returncode == 2:
+                        message = "This PDF needs local OCR. Use a text PDF or ask the operator to enable OCR."
+                    else:
+                        message = "Could not read the résumé. Use a readable TXT, DOCX, or PDF under 2 MB."
+                except (ValueError, OSError, UnicodeError, subprocess.TimeoutExpired):
+                    message = "Use a readable TXT, DOCX, or PDF under 2 MB. PDFs support up to 20 pages."
                 else:
                     with g.db:
                         g.db.execute("INSERT OR REPLACE INTO resume_pending VALUES(?,?)",(owner,evidence))
                     return redirect(url_for("profile"))
+                finally:
+                    EXTRACT_SLOTS.release()
             else:
                 accepted = set(request.form.getlist("use_suggestion"))
                 fields = {key: proposed[key] if key in accepted and key in proposed
@@ -514,6 +541,8 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--extract":
         try:
             sys.stdout.buffer.write(extract(sys.argv[2], sys.stdin.buffer.read(LIMIT+1)).encode("utf-8"))
+        except OCRUnavailable:
+            sys.exit(2)
         except Exception:
             sys.exit(1)
         sys.exit(0)

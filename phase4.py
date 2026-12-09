@@ -127,13 +127,14 @@ def build_alerts(db, jobs, failed, now, jobpath=None, profilepath=None):
 def run_cycle(profilepath, jobpath, *, pull=refresh, clock=None):
     current = clock or (lambda: datetime.now(timezone.utc))
     now = current()
+    started = now.isoformat()
     with closing(sqlite3.connect(profilepath, timeout=20)) as db:
         prepare(db)
         with db:
             db.execute("INSERT OR IGNORE INTO worker_status(id) VALUES(1)")
             acquired = db.execute("""UPDATE worker_status SET started=?,finished=NULL,message=?,lease_until=?
                 WHERE id=1 AND (lease_until IS NULL OR lease_until<=?)""",
-                (now.isoformat(), "Refreshing employer feeds", now.timestamp()+3600, now.timestamp())).rowcount
+                (started, "Refreshing employer feeds", now.timestamp()+3600, now.timestamp())).rowcount
         if not acquired:
             return False
         try:
@@ -141,14 +142,18 @@ def run_cycle(profilepath, jobpath, *, pull=refresh, clock=None):
             jobs, failed = snapshot(jobpath)
             completed = current()
             with db:
-                build_alerts(db, jobs, failed, completed,jobpath,profilepath)
                 message = "Completed with employer feed failures" if partial or failed else "Completed"
-                db.execute("UPDATE worker_status SET finished=?,message=?,lease_until=NULL WHERE id=1",
-                           (completed.isoformat(), message))
+                owned = db.execute("""UPDATE worker_status SET finished=?,message=?,lease_until=NULL
+                    WHERE id=1 AND started=? AND lease_until>?""",
+                    (completed.isoformat(), message, started, completed.timestamp())).rowcount
+                if not owned:
+                    return False
+                build_alerts(db, jobs, failed, completed,jobpath,profilepath)
         except Exception as error:
             with db:
-                db.execute("UPDATE worker_status SET finished=?,message=?,lease_until=NULL WHERE id=1",
-                           (current().isoformat(), "Run failed (" + type(error).__name__ + ")",))
+                db.execute("""UPDATE worker_status SET finished=?,message=?,lease_until=NULL
+                    WHERE id=1 AND started=?""",
+                    (current().isoformat(), "Run failed (" + type(error).__name__ + ")", started))
             raise
     return True
 

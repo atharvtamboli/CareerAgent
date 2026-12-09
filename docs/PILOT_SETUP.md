@@ -37,3 +37,23 @@ Commercial pricing remains an experiment. Run `python pilot_metrics.py` for the 
 | I1-I8 operations | Version control setup, full local privacy and concurrency review, telemetry-free performance measurement, restore drill, PostgreSQL, hosted security and consented pilot. |
 | J1-J4 commercial | Measure value/cost, confirm source and provider permissions, choose payment provider and test billing before launch. |
 
+## Optional scanned résumé support
+
+Install the OCR Python packages with `python -m pip install -r requirements-ocr.txt`.
+Install Tesseract with English language data. Put it on PATH or set `CAREER_TESSERACT`
+to its absolute executable path. PDFs with readable text continue to use layout extraction.
+OCR runs locally on pages with little text, within the existing upload size, page and request limits.
+Check the extracted text and academic dates before confirming the profile.
+
+## SQLite backup and recovery drill
+
+Stop the web app and collection worker first to keep the three stores consistent.
+Create a backup in a new directory on a private volume with
+`python pilot_backup.py . PATH_TO_NEW_BACKUP`.
+Rehearse recovery with `python pilot_backup.py PATH_TO_NEW_BACKUP PATH_TO_NEW_REHEARSAL`.
+The helper uses SQLite's backup API and runs an integrity check on each copy.
+The output includes any existing catalogue and search stores plus the required profile store.
+For real recovery, keep the old stores separately and move the verified copies into the stopped pilot's data directory.
+Before resuming writes, sign in and check a profile, saved opportunity, and application.
+Backups contain private data. Restrict directory access and exclude the directory from Git.
+

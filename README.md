@@ -160,4 +160,6 @@ In the Next.js workspace, /practice lists your job-specific learning plans with 
 
 ### Migration release-gate follow-up (9 December 2026)
 
+The P0/P1 branch adds optional offline OCR for scanned résumé PDFs, broader two-account application isolation checks, a local SQLite backup and recovery command, and worker lease fencing for alert writes. See [pilot setup](docs/PILOT_SETUP.md) for OCR and recovery setup. Independent résumé and eligibility evaluation, migration of private and operational data to PostgreSQL, full FastAPI workflow parity, persistent Gmail access, and a real worker soak remain open.
+
 The migration/release-gates branch adds automatic push and PR checks for Python, PostgreSQL and the Next.js build, npm audit, pip check, and a symmetric two-account application-list regression. These changes require successful CI before merge. The existing PDF extractor already attempts pypdf layout mode and repairs spacing; scanned-page OCR and independently evaluated structured extraction remain open. The public PostgreSQL catalogue remains a snapshot, not a replacement for private SQLite persistence or the collection worker. No live services, billing or hosting have been activated. Full FastAPI and PostgreSQL parity, native frontend workflows, provider verification, worker soak and recovery tests remain release blockers.

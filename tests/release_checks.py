@@ -1,18 +1,62 @@
+import io
+import os
+import shutil
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from api.main import create_api
-from profile_app import create_app
+from pilot_backup import copy_stores
+from phase4 import run_cycle
+from profile_app import create_app, extract
 from release_limits import reserve_search
 from resume_profile import repair_spacing
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_expired_worker_cannot_publish_after_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            private, jobs = root / "private.sqlite", root / "jobs.sqlite"
+            start = datetime(2026, 12, 9, tzinfo=timezone.utc)
+            replacement = start + timedelta(hours=2)
+            clock = iter((start, replacement)).__next__
+
+            def replace_worker(_path):
+                self.assertTrue(run_cycle(private, jobs, pull=lambda _path: True,
+                                          clock=lambda: replacement))
+                return False
+
+            with patch("phase4.snapshot", return_value=([], set())), patch("phase4.build_alerts") as alerts:
+                self.assertFalse(run_cycle(private, jobs, pull=replace_worker, clock=clock))
+                alerts.assert_called_once()
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT started,message FROM worker_status").fetchone(),
+                                 (replacement.isoformat(), "Completed with employer feed failures"))
+
+    def test_backup_and_recovery_preserve_committed_wal_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, backup, recovery = (root / name for name in ("source", "backup", "recovery"))
+            source.mkdir()
+            with closing(sqlite3.connect(source / "profiles.sqlite")) as db:
+                db.execute("PRAGMA journal_mode=WAL")
+                with db:
+                    db.execute("CREATE TABLE profiles (owner INTEGER PRIMARY KEY, label TEXT)")
+                    db.execute("INSERT INTO profiles VALUES (7, 'synthetic')")
+                copy_stores(source, backup)
+            copy_stores(backup, recovery)
+            with closing(sqlite3.connect(recovery / "profiles.sqlite")) as db:
+                self.assertEqual(db.execute("SELECT * FROM profiles").fetchall(), [(7, "synthetic")])
+            with self.assertRaises(FileExistsError):
+                copy_stores(source, backup)
+
     def test_catalogue_cursor_and_external_links(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "jobs.sqlite"
@@ -54,6 +98,37 @@ class ReleaseTests(unittest.TestCase):
 
     def test_mixed_resume(self):
         self.assertEqual(repair_spacing("P y t h o n ,  G o\nSoftware Developer"),"Python, Go\nSoftware Developer")
+
+    @unittest.skipUnless(os.environ.get("CAREER_TEST_OCR"), "Enable for an installed OCR engine")
+    def test_scanned_resume_through_upload(self):
+        from PIL import Image, ImageDraw, ImageFont
+
+        self.assertTrue(os.environ.get("CAREER_TESSERACT") or shutil.which("tesseract"))
+        image = Image.new("RGB", (850, 1100), "white")
+        draw = ImageDraw.Draw(image)
+        draw.multiline_text(
+            (70, 90), "Alex Student\nEducation\nExample University\nGraduation year: 2028",
+            font=ImageFont.load_default(size=32), fill="black", spacing=16,
+        )
+        with io.BytesIO() as buffer:
+            image.save(buffer, "PDF", resolution=100)
+            data = buffer.getvalue()
+        self.assertIn("2028", extract("scan.pdf", data))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            client = create_app(root / "private", "test", root / "public").test_client()
+            client.get("/account")
+            with client.session_transaction() as state:
+                csrf = state["csrf"]
+            response = client.post("/account", data={"csrf": csrf, "action": "register",
+                                  "email": "ocr@example.test", "password": "a-strong-test-password"})
+            self.assertEqual(response.status_code, 302)
+            with client.session_transaction() as state:
+                csrf = state["csrf"]
+            response = client.post("/profile", data={"csrf": csrf, "action": "upload",
+                                  "cv": (io.BytesIO(data), "scan.pdf")})
+            self.assertEqual(response.status_code, 302)
+            self.assertIn(b"2028", client.get("/profile").data)
     def test_google_callback_and_private_export(self):
         import io
         from unittest.mock import MagicMock
@@ -212,13 +287,31 @@ class ReleaseTests(unittest.TestCase):
             root = Path(folder)
             app = create_app(root/"private.sqlite", "test", root/"jobs.sqlite")
             a, b = app.test_client(), app.test_client()
-            with sqlite3.connect(root/"private.sqlite") as db:
-                db.executemany("INSERT INTO applications(owner,company,job_id,title) VALUES(?,?,?,?)",
-                               [(1,"Employer","a","Alice private"),(2,"Employer","b","Bob private")])
+            with closing(sqlite3.connect(root/"private.sqlite")) as db, db:
+                db.executemany("INSERT INTO applications(id,owner,company,job_id,title,description) VALUES(?,?,?,?,?,?)",
+                               [(1,1,"Employer","a","Alice private",""),(2,2,"Employer","b","Bob private","")])
+                db.executemany(
+                    """INSERT INTO application_versions(id,application,resume,cover,answers,checks,reviewed,created)
+                    VALUES (?, ?, ?, '', '', '[]', 1, '2026-12-09')""",
+                    [(11, 1, "Alice evidence"), (22, 2, "Bob evidence")],
+                )
             for client, owner, other, title in [(a,1,2,"Alice private"),(b,2,1,"Bob private")]:
                 with client.session_transaction() as session:
                     session["owner"] = owner
                 response = client.get("/api/v1/me/applications", query_string={"owner":other})
                 self.assertEqual(response.status_code,200)
                 self.assertEqual([row["title"] for row in response.json["items"]],[title])
+                with client.session_transaction() as session:
+                    csrf = session["csrf"]
+                self.assertEqual(client.get(f"/applications/{other}").status_code, 404)
+                self.assertEqual(client.get(f"/applications/{other}/export/{other * 11}/resume").status_code, 404)
+                self.assertEqual(client.get(f"/applications/{owner}/export/{other * 11}/resume").status_code, 404)
+                self.assertEqual(client.get(f"/applications/{owner}/export/{owner * 11}/resume").status_code, 200)
+                for application in (owner, other):
+                    response = client.post(f"/applications/{application}", data={
+                        "csrf": csrf, "action": "restore", "version_id": other * 11,
+                    })
+                    self.assertEqual(response.status_code, 404)
+            with closing(sqlite3.connect(root / "private.sqlite")) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM application_versions").fetchone()[0], 2)
             self.assertEqual(app.test_client().get("/api/v1/me/applications?owner=1").status_code,401)
