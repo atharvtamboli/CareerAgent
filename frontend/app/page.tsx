@@ -15,7 +15,7 @@ export default async function Opportunities({searchParams}:{searchParams:Promise
   return <main id="main"><header>CareerAgent · <Link href="/matches">My opportunities</Link></header><h1>Find your next opportunity.</h1>
     <p>Explore employer listings and check the original requirements before applying.</p>
     <form action="/"><label htmlFor="q">Role, company or location</label><div><input id="q" name="q" defaultValue={q} maxLength={160}/><button>Search</button></div></form>
-    {page ? <><ul>{page.items.map(job=><li key={JSON.stringify([job.company,job.id])}><small>{job.company}</small><h2>{job.title}</h2><p>{job.location || "Location unspecified"}</p>{job.employer_url && <a href={job.employer_url} rel="noopener noreferrer">View employer listing</a>}</li>)}</ul>
+    {page ? <><ul>{page.items.map(job=><li key={JSON.stringify([job.company,job.id])}><small>{job.company}</small><h2><Link href={{pathname:"/opening",query:{company:job.company,job_id:job.id}}}>{job.title}</Link></h2><p>{job.location || "Location unspecified"}</p>{job.employer_url && <a href={job.employer_url} rel="noopener noreferrer">View employer listing</a>}</li>)}</ul>
       {!page.items.length && <p>No openings match this search. <Link href="/">Browse all openings</Link></p>}
       {page.next_cursor && <Link href={{pathname:"/",query:{q,cursor:page.next_cursor}}}>Next openings →</Link>}</> :
       <p role="alert">The catalogue could not load. <Link href={{pathname:"/",query:{q}}}>Try again</Link></p>}

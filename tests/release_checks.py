@@ -129,10 +129,11 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "jobs.sqlite"
             db = sqlite3.connect(path)
-            db.execute("CREATE TABLE jobs(company,id,title,location,url,active)")
-            db.executemany("INSERT INTO jobs VALUES(?,?,?,?,?,?)", [
-                ("A","1","Developer","India","javascript:invalid",1),
-                ("A","2","Developer","India","https://example.org",1)])
+            db.execute("CREATE TABLE jobs(company,id,title,location,url,active,description,seen)")
+            db.executemany("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", [
+                ("A","1","Developer","India","javascript:invalid",1,"Requirements","2026-12-09"),
+                ("A","2","Developer","India","https://example.org",1,"Details",None),
+                ("A","3","Closed","India","https://example.org/closed",0,"Expired",None)])
             db.commit()
             db.close()
             client = TestClient(create_api(path))
@@ -142,6 +143,12 @@ class ReleaseTests(unittest.TestCase):
             cursor = page["next_cursor"]
             self.assertEqual(client.get("/api/v1/openings",params={"cursor":cursor}).json()["items"][0]["id"],"2")
             self.assertEqual(client.get("/api/v1/openings",params={"cursor":cursor,"q":"x"}).status_code,422)
+            detail = client.get("/api/v1/openings/detail", params={"company":"A","job_id":"1"})
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(detail.json()["description"], "Requirements")
+            self.assertEqual(detail.json()["last_seen"], "2026-12-09")
+            self.assertIsNone(detail.json()["employer_url"])
+            self.assertEqual(client.get("/api/v1/openings/detail", params={"company":"A","job_id":"3"}).status_code, 404)
 
     def test_search_budget(self):
         db = sqlite3.connect(":memory:")

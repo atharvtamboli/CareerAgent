@@ -51,3 +51,7 @@ class PostgresCatalogueTest(unittest.TestCase):
                 data=client.get("/api/v1/openings",params={"q":"India"}).json()
                 self.assertEqual([j["id"] for j in data["items"]],["2"])
                 self.assertIsNone(data["next_cursor"])
+                detail = client.get("/api/v1/openings/detail", params={"company":"A","job_id":"2"})
+                self.assertEqual(detail.status_code, 200)
+                self.assertEqual(detail.json()["description"], "Go")
+                self.assertEqual(client.get("/api/v1/openings/detail", params={"company":"A","job_id":"1"}).status_code, 404)
