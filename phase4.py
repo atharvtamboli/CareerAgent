@@ -149,6 +149,8 @@ def run_cycle(profilepath, jobpath, *, pull=refresh, clock=None):
                 if not owned:
                     return False
                 build_alerts(db, jobs, failed, completed,jobpath,profilepath)
+                if "expires" in {row[1] for row in db.execute("PRAGMA table_info(import_preview)")}:
+                    db.execute("DELETE FROM import_preview WHERE expires<=?", (completed.timestamp(),))
         except Exception as error:
             with db:
                 db.execute("""UPDATE worker_status SET finished=?,message=?,lease_until=NULL

@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import sqlite3
+import time
 from contextlib import closing
 from datetime import datetime
 from email import policy
@@ -13,6 +14,8 @@ from urllib.parse import urlsplit
 from flask import abort, g, redirect, render_template, request, session, url_for
 from matching import eligibility
 from phase4 import deadline_for, PILOT_TZ
+
+PREVIEW_LIFETIME = 24 * 60 * 60
 
 
 def remove_imports(db, owner, fingerprint=None):
@@ -98,9 +101,16 @@ def register_integrations(app, dbpath):
         CREATE TABLE IF NOT EXISTS private_opportunities(
           owner INTEGER, fingerprint TEXT, kind TEXT, data TEXT,
           PRIMARY KEY(owner,fingerprint));
-        CREATE TABLE IF NOT EXISTS import_preview(owner INTEGER PRIMARY KEY, kind TEXT, data TEXT);
+        CREATE TABLE IF NOT EXISTS import_preview(owner INTEGER PRIMARY KEY, kind TEXT, data TEXT,
+            expires REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS import_audit(owner INTEGER PRIMARY KEY, consent_at TEXT NOT NULL);
         """)
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if "expires" not in {row[1] for row in db.execute("PRAGMA table_info(import_preview)")}:
+                db.execute("ALTER TABLE import_preview ADD COLUMN expires REAL NOT NULL DEFAULT 0")
+                db.execute("UPDATE import_preview SET expires=?", (time.time() + PREVIEW_LIFETIME,))
+            db.execute("CREATE INDEX IF NOT EXISTS import_preview_expiry ON import_preview(expires)")
 
     @app.route("/integrations", methods=["GET", "POST"])
     def integrations():
@@ -108,13 +118,14 @@ def register_integrations(app, dbpath):
         if not owner:
             return redirect(url_for("account"))
         enabled = bool(g.db.execute("SELECT 1 FROM import_consent WHERE owner=?", (owner,)).fetchone())
+        now = time.time()
         error = ""
         if request.method == "POST":
             action = request.form.get("action")
             if action == "revoke":
                 from gmail_integration import disconnect
-                disconnect()
                 with g.db:
+                    disconnect()
                     remove_imports(g.db,owner)
                     g.db.execute("DELETE FROM import_consent WHERE owner=?", (owner,))
                     g.db.execute("DELETE FROM import_preview WHERE owner=?", (owner,))
@@ -129,7 +140,8 @@ def register_integrations(app, dbpath):
                 abort(403)
             if action in ('confirm_preview','cancel_preview'):
                 with g.db:
-                    pending = g.db.execute('SELECT kind,data FROM import_preview WHERE owner=?',(owner,)).fetchone()
+                    pending = g.db.execute('SELECT kind,data FROM import_preview WHERE owner=? AND expires>?',
+                                           (owner, now)).fetchone()
                     if pending and action == 'confirm_preview':
                         for data in json.loads(pending['data']):
                             encoded = json.dumps(data,sort_keys=True)
@@ -163,7 +175,8 @@ def register_integrations(app, dbpath):
                 records = parse_import(action, raw, request.form)
                 with g.db:
                     if request.form.get('preview') == '1':
-                        g.db.execute('INSERT OR REPLACE INTO import_preview VALUES(?,?,?)',(owner,action,json.dumps(records)))
+                        g.db.execute('INSERT OR REPLACE INTO import_preview VALUES(?,?,?,?)',
+                                     (owner, action, json.dumps(records), now + PREVIEW_LIFETIME))
                         return redirect(url_for('integrations'),code=303)
                     for data in records:
                         encoded = json.dumps(data, sort_keys=True)
@@ -181,6 +194,7 @@ def register_integrations(app, dbpath):
             conflicts, notes = eligibility(job, fields)
             rows.append(dict(job=job, fingerprint=fingerprint, kind=kind, conflicts=conflicts, notes=notes))
         rows.sort(key=lambda row: row["job"]["deadline"] or "9999")
-        pending = g.db.execute('SELECT data FROM import_preview WHERE owner=?',(owner,)).fetchone()
+        pending = g.db.execute('SELECT data FROM import_preview WHERE owner=? AND expires>?',
+                               (owner, now)).fetchone()
         return render_template("integrations.html", enabled=enabled, rows=rows, error=error, preview=json.loads(pending[0]) if pending else [],
                                today=datetime.now(PILOT_TZ).date().isoformat())

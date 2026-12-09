@@ -30,7 +30,12 @@ def register_privacy(app):
             result={'account':{'id':owner,'email':account['email']}}
             for table in OWNER_TABLES:
                 if table in tables and table!='profile_vectors':
-                    result[table]=[dict(r) for r in g.db.execute(f'SELECT * FROM {table} WHERE owner=?',(owner,))]
+                    if table == 'import_preview':
+                        rows = g.db.execute("SELECT * FROM import_preview WHERE owner=? AND expires>?",
+                                            (owner, time.time()))
+                    else:
+                        rows = g.db.execute(f'SELECT * FROM {table} WHERE owner=?', (owner,))
+                    result[table] = [dict(row) for row in rows]
             for table,(column,parent) in CHILDREN.items():
                 if table in tables:
                     result[table]=[dict(r) for r in g.db.execute(f'SELECT * FROM {table} WHERE {column} IN (SELECT id FROM {parent} WHERE owner=?)',(owner,))]
@@ -38,8 +43,8 @@ def register_privacy(app):
         if action!='delete' or request.form.get('confirm')!='DELETE':
             abort(400)
         from gmail_integration import disconnect
-        disconnect()
         with g.db:
+            disconnect()
             for table,(column,parent) in CHILDREN.items():
                 if table in tables:
                     g.db.execute(f'DELETE FROM {table} WHERE {column} IN (SELECT id FROM {parent} WHERE owner=?)',(owner,))

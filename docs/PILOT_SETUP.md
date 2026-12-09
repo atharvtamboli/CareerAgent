@@ -10,7 +10,17 @@ Install an Ollama model that fits the laptop's memory. Disable Ollama cloud feat
 
 Create a Google Cloud project, enable Gmail API, configure an OAuth consent screen for testing, and add the pilot Google account as a test user. Create a Web application OAuth client and register exactly `http://127.0.0.1:5050/gmail/callback`. Configure `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in the local launch environment; do not paste the secret into chat or commit it. Open Campus and inbox, enable import consent, and connect Gmail. Search for placement notices, choose one message and confirm the preview. Access tokens are held only in the web process until expiry or disconnect, and no background mailbox scanning is enabled. Disconnecting stops local access; revoke Google-side consent in Google Account settings if desired. Revoke imports to delete local stored notices.
 
-Google documents `gmail.readonly` as a restricted scope. Public release requires the applicable verification and restricted-data review. This local adapter is not yet a verified public integration. Live OAuth callback, consent, message retrieval and revocation must be tested using an authorized test mailbox.
+Google documents `gmail.readonly` as a restricted scope. Public release requires the applicable verification and restricted-data review. Live OAuth callback, consent, message retrieval and revocation must be tested using an authorized test mailbox.
+
+Session-only Gmail access remains the default. To offer persistent access, generate a separate encryption key with
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+Set it as `CAREER_GMAIL_TOKEN_KEY` in the launch environment and store it outside the database and backups.
+The student can then opt in on the Gmail page. CareerAgent encrypts the refresh token, renews access on explicit search or preview, and deletes the stored token on disconnect, import revocation or account deletion.
+A key change requires reconnecting existing Gmail accounts. Set `GMAIL_CALLBACK` to the registered HTTPS URL for any hosted environment.
+
+Unconfirmed import previews expire after 24 hours. The collection worker removes expired previews.
+The Tavily cache prunes earlier days on the next search and uses a digest as its query key.
+An operator can remove the cache database after stopping the app if local history needs to be cleared.
 
 ## 72-hour pilot soak
 

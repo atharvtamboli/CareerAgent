@@ -1,5 +1,6 @@
 """Optional web discovery. Search hits are leads until verified at the employer."""
 import json
+import hashlib
 import os
 import re
 import sqlite3
@@ -46,7 +47,7 @@ def discover(query):
 def tavily_search(query, key):
     now = datetime.now(timezone.utc)
     day, month = now.date().isoformat(), now.strftime("%Y-%m")
-    normalized = " ".join(query.casefold().split())
+    normalized = hashlib.sha256(" ".join(query.casefold().split()).encode()).hexdigest()
     path = Path(__file__).resolve().parent / "search.sqlite"
     with closing(sqlite3.connect(path, timeout=10)) as db:
         db.executescript("""
@@ -56,6 +57,9 @@ def tavily_search(query, key):
         """)
         with db:
             db.execute("BEGIN IMMEDIATE")
+            db.execute("""DELETE FROM search_cache WHERE day < ?
+                OR length(query) != 64 OR query GLOB '*[^0-9a-f]*'""", (day,))
+            db.execute("DELETE FROM search_usage WHERE day < ?", (month + "-01",))
             cached = db.execute("SELECT results FROM search_cache WHERE query=? AND day=?", (normalized, day)).fetchone()
             if cached:
                 return json.loads(cached[0])

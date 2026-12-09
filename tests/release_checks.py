@@ -20,6 +20,74 @@ from resume_profile import repair_spacing
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_remembered_gmail_connection_survives_restart_and_revokes(self):
+        from cryptography.fernet import Fernet
+        from gmail_integration import SCOPE
+        from urllib.parse import parse_qs, urlsplit
+
+        config = {"GMAIL_CLIENT_ID": "test", "GMAIL_CLIENT_SECRET": "test",
+                  "CAREER_GMAIL_TOKEN_KEY": Fernet.generate_key().decode()}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, config):
+            root = Path(folder)
+            private, jobs = root / "private.sqlite", root / "jobs.sqlite"
+            client = create_app(private, "test", jobs).test_client()
+            password = "a-strong-test-password"
+            client.get("/account")
+
+            def post(client, path, **form):
+                with client.session_transaction() as state:
+                    form["csrf"] = state["csrf"]
+                return client.post(path, data=form)
+
+            self.assertEqual(post(client, "/account", action="register",
+                                  email="gmail@example.test", password=password).status_code, 302)
+            client.get("/integrations")
+            self.assertEqual(post(client, "/integrations", action="consent").status_code, 302)
+            auth = post(client, "/gmail", action="connect", remember="yes")
+            query = parse_qs(urlsplit(auth.location).query)
+            self.assertEqual(query["access_type"], ["offline"])
+            with patch("gmail_integration.fetch", return_value={"scope": SCOPE, "refresh_token": "synthetic-secret"}):
+                self.assertEqual(client.get("/gmail/callback", query_string={
+                    "state": query["state"][0], "code": "synthetic-code",
+                }).status_code, 302)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertNotIn(b"synthetic-secret", db.execute(
+                    "SELECT sealed_refresh FROM gmail_connections").fetchone()[0])
+            self.assertEqual(post(client, "/logout").status_code, 302)
+            client = create_app(private, "test", jobs).test_client()
+            client.get("/account")
+            self.assertEqual(post(client, "/account", action="login",
+                                  email="gmail@example.test", password=password).status_code, 302)
+            with patch("gmail_integration.fetch", side_effect=[{"access_token": "access"}, {"messages": []}]) as fetch:
+                self.assertIn(b"Search Gmail", client.get("/gmail").data)
+                fetch.assert_not_called()
+                self.assertEqual(post(client, "/gmail", action="search", query="internship").status_code, 200)
+                self.assertEqual(fetch.call_args_list[0].args[1]["refresh_token"], "synthetic-secret")
+                self.assertEqual(fetch.call_args_list[1].kwargs["token"], "access")
+            self.assertEqual(post(client, "/integrations", action="revoke").status_code, 302)
+            self.assertEqual(client.get("/gmail").status_code, 403)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM gmail_connections").fetchone()[0], 0)
+
+    def test_expired_import_preview_cannot_be_confirmed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            private = root / "private.sqlite"
+            client = create_app(private, "test", root / "jobs.sqlite").test_client()
+            client.get("/account")
+            with client.session_transaction() as state:
+                state["owner"] = 1
+                csrf = state["csrf"]
+            with closing(sqlite3.connect(private)) as db, db:
+                db.execute("INSERT INTO import_consent VALUES(1)")
+                db.execute("INSERT INTO import_preview VALUES(1,'manual','[{}]',0)")
+            self.assertEqual(client.post("/integrations", data={
+                "csrf": csrf, "action": "confirm_preview",
+            }).status_code, 303)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM private_opportunities").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT count(*) FROM import_preview").fetchone()[0], 0)
+
     def test_expired_worker_cannot_publish_after_replacement(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -427,7 +427,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     @app.post("/logout")
     def logout():
         from gmail_integration import disconnect
-        disconnect()
+        disconnect(forget=False)
         session.clear()
         return redirect(url_for("account"))
 
@@ -522,7 +522,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     from integrations import register_integrations
     register_integrations(app, dbpath)
     from gmail_integration import register_gmail
-    register_gmail(app)
+    register_gmail(app, dbpath)
     from coach import register_coach
     register_coach(app, dbpath, jobpath)
     from calendar_view import register_calendar
