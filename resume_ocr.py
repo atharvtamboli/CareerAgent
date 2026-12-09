@@ -5,6 +5,7 @@ import math
 import os
 import shutil
 import subprocess
+from contextlib import closing
 from time import monotonic
 
 
@@ -29,12 +30,12 @@ def scanned_page_text(data, indexes, deadline):
         for index in indexes:
             if deadline - monotonic() < 1:
                 raise ValueError("Scanned PDF exceeded the OCR time budget")
-            with document[index] as page:
+            with closing(document[index]) as page:
                 width, height = page.get_size()
                 if not all(math.isfinite(value) and value > 0 for value in (width, height)):
                     raise ValueError("Invalid PDF page dimensions")
                 scale = min(3, 2400 / max(width, height))
-                with page.render(scale=scale) as bitmap:
+                with closing(page.render(scale=scale)) as bitmap:
                     with bitmap.to_pil() as image, io.BytesIO() as png:
                         image.save(png, format="PNG")
                         raster = png.getvalue()
