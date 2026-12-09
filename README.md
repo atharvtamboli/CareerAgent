@@ -156,3 +156,8 @@ The preview proxies private routes to the Flask pilot on loopback; CAREER_PILOT_
 On the Next.js origin, /tracker lists your applications from newest to oldest and opens the existing kit editor. /agenda lists your reminders, follow-ups, campus deadlines and outstanding learning tasks with an ICS download. Both pages use the signed-in pilot session.
 
 In the Next.js workspace, /practice lists your job-specific learning plans with completed tasks, weekly hours and the earliest unfinished deadline. Open a plan to review employer evidence, record practice notes or update progress.
+
+
+### Migration release-gate follow-up (9 December 2026)
+
+The migration/release-gates branch adds automatic push and PR checks for Python, PostgreSQL and the Next.js build, npm audit, pip check, and a symmetric two-account application-list regression. These changes require successful CI before merge. The existing PDF extractor already attempts pypdf layout mode and repairs spacing; scanned-page OCR and independently evaluated structured extraction remain open. The public PostgreSQL catalogue remains a snapshot, not a replacement for private SQLite persistence or the collection worker. No live services, billing or hosting have been activated. Full FastAPI and PostgreSQL parity, native frontend workflows, provider verification, worker soak and recovery tests remain release blockers.
