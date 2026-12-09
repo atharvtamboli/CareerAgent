@@ -147,6 +147,11 @@ def eligibility(job, fields):
                     result = False
                 elif stage in choices:
                     result = True
+                elif (isinstance(stage, int) and isinstance(choices[-1], int)
+                      and match["plus"] and stage >= choices[-1]):
+                    # The trailing minimum can establish eligibility even when
+                    # another allowed stage uses a relative label such as final year.
+                    result = True
                 elif isinstance(stage, int) and all(isinstance(v,int) for v in choices):
                     minimum = match["plus"] or re.search(r"at least (?:in )?$", text[:match.start()], re.I)
                     result = stage >= choices[0] if minimum else stage in choices

@@ -20,6 +20,20 @@ from resume_profile import repair_spacing
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_numeric_study_year_matches_mixed_minimum_rule(self):
+        from matching import eligibility, needs_academic_review
+
+        student = {"year": "2028", "study_year": "4"}
+        job = {"title": "Intern", "description": "Final year or third year onwards"}
+        conflicts, notes = eligibility(job, student)
+        self.assertFalse(conflicts)
+        self.assertFalse(needs_academic_review(notes))
+        self.assertTrue(any(note.startswith("Matches employer criterion:") for note in notes))
+        job["description"] = "Fourth year completed"
+        self.assertTrue(eligibility(job, student)[0])
+        job["description"] = "Only 2027 graduates"
+        self.assertTrue(eligibility(job, student)[0])
+
     def test_remembered_gmail_connection_survives_restart_and_revokes(self):
         from cryptography.fernet import Fernet
         from gmail_integration import SCOPE

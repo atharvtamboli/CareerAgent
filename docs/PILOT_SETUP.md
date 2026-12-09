@@ -67,3 +67,13 @@ For real recovery, keep the old stores separately and move the verified copies i
 Before resuming writes, sign in and check a profile, saved opportunity, and application.
 Backups contain private data. Restrict directory access and exclude the directory from Git.
 
+## Private PostgreSQL migration rehearsal
+
+Use an empty disposable database and a verified copy of the SQLite backup.
+Set `DATABASE_URL`, run `alembic upgrade head`, then run
+`python -m api.import_private PATH_TO_BACKUP/profiles.sqlite --confirm-empty-target`.
+The importer verifies row counts and ownership before committing. A failed import rolls back the transaction.
+The snapshot retains accounts and durable student records. It omits session secrets, Gmail credentials,
+temporary import previews and derived vectors. Reconnect Gmail and regenerate vectors after cutover.
+The Flask application continues to use SQLite while native PostgreSQL workflows are implemented.
+
