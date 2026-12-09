@@ -123,6 +123,7 @@ class ReleaseTests(unittest.TestCase):
             response = client.post("/account", data={"csrf": csrf, "action": "register",
                                   "email": "ocr@example.test", "password": "a-strong-test-password"})
             self.assertEqual(response.status_code, 302)
+            self.assertEqual(client.get("/profile").status_code, 200)
             with client.session_transaction() as state:
                 csrf = state["csrf"]
             response = client.post("/profile", data={"csrf": csrf, "action": "upload",
