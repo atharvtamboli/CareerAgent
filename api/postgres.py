@@ -11,6 +11,6 @@ class Catalogue:
         statement = text("""SELECT company,id,title,location,url FROM catalogue_jobs
             WHERE active AND (company,id)>(:company,:job_id) AND
             (:q='' OR strpos(lower(title),lower(:q))>0 OR strpos(lower(company),lower(:q))>0
-            OR strpos(lower(location),lower(:q))>0) ORDER BY company,id LIMIT :limit""")
+            OR strpos(lower(coalesce(location,'')),lower(:q))>0) ORDER BY company,id LIMIT :limit""")
         async with self.engine.connect() as db:
             return (await db.execute(statement,dict(q=q,company=company,job_id=job_id,limit=limit))).all()
