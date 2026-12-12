@@ -143,6 +143,16 @@ class PostgresCatalogueTest(unittest.TestCase):
                     reconcile(pg, data)
                 self.assertEqual(restore(pg, target), result)
 
+                from soak import simulate
+
+                pg.execute(
+                    "UPDATE profiles SET confirmed=1,fields=%s",
+                    ('{"skills":"Python"}',),
+                )
+                simulate(self, pg)
+                pg.execute(
+                    "UPDATE catalogue_jobs SET active=true WHERE company='A' AND id='2'"
+                )
             from workspace_checks import exercise
 
             with TestClient(create_api(source), raise_server_exceptions=True) as client:
