@@ -543,6 +543,22 @@ export interface components {
              */
             confirm: true;
         };
+        /** Review */
+        Review: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Confidence */
+            confidence: {
+                [key: string]: number;
+            };
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+        };
         /** Role */
         Role: {
             /** Company */
@@ -699,7 +715,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Review"];
                 };
             };
             /** @description Validation Error */

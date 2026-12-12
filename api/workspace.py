@@ -30,7 +30,8 @@ from applications import make_kit
 from integrations import parse_import
 from matching import rank_jobs, eligibility, requirement_evidence
 from privacy import OWNER_TABLES, CHILDREN
-from resume_profile import FIELDS, suggestions
+from resume_profile import FIELDS
+from api.extraction import review, Review
 
 router = APIRouter(prefix="/api/v1")
 
@@ -153,7 +154,7 @@ def profile(uid=Depends(owner), db=Depends(database)):
     )
 
 
-@router.post("/me/resume")
+@router.post("/me/resume",response_model=Review)
 def resume(
     request: Request,
     file: UploadFile,
@@ -189,7 +190,7 @@ def resume(
         "INSERT INTO resume_pending VALUES(%s,%s) ON CONFLICT(owner) DO UPDATE SET evidence=excluded.evidence",
         (uid, evidence),
     )
-    return dict(fields=suggestions(evidence), confirmed=False)
+    return review(evidence)
 
 
 class Profile(Input):
@@ -669,3 +670,4 @@ def revoke(uid=Depends(owner), db=Depends(database)):
             (uid,),
         )
     return {"revoked": True}
+

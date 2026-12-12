@@ -37,8 +37,11 @@ def extract(filename, data):
         if reader.is_encrypted or len(reader.pages) > 20:
             raise ValueError("Unsupported PDF")
         pages = []
-        for page in reader.pages:
+        for number,page in enumerate(reader.pages,1):
             layout = page.extract_text(extraction_mode="layout") or page.extract_text() or ""
+            if not layout.strip() and os.getenv("CAREER_TESSDATA"):
+                from api.extraction import scan
+                layout = scan(data,number)
             pages.append(repair_spacing(layout))
         text = "\n".join(pages)
     elif suffix == ".docx":
@@ -529,4 +532,5 @@ if __name__ == "__main__":
         if key:
             os.environ["TAVILY_API_KEY"] = key
     create_app().run(host="127.0.0.1", port=5050)
+
 
