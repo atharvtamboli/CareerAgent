@@ -44,10 +44,15 @@ def create_api(path: Path) -> FastAPI:
 
     app = FastAPI(title="CareerAgent catalogue", version="1.0", lifespan=lifespan)
 
+    from api.security import install
+    install(app)
+
+    @app.get("/healthz")
     @app.get("/api/v1/health/live")
     def live():
         return {"status": "ok"}
 
+    @app.get("/readyz")
     @app.get("/api/v1/health/ready")
     async def ready():
         def check_local():

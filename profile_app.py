@@ -80,8 +80,8 @@ def create_app(database=None, secret=None, jobs_database=None):
     app = Flask(__name__)
     hosted = os.environ.get("CAREER_ENV") == "production"
     secret = secret or os.environ.get("CAREER_SESSION_SECRET")
-    if hosted and (not secret or len(secret) < 32):
-        raise RuntimeError("Production requires CAREER_SESSION_SECRET of at least 32 characters.")
+    from api.security import production, audit
+    production(secret)
     app.config["SESSION_COOKIE_SECURE"] = hosted
     operators = set(os.environ.get("CAREER_OPERATOR_IDS", "").split(","))
     app.config.update(MAX_CONTENT_LENGTH=LIMIT + 65536, SESSION_COOKIE_HTTPONLY=True,
@@ -146,6 +146,7 @@ def create_app(database=None, secret=None, jobs_database=None):
 
     @app.before_request
     def prepare():
+        g.request_id = secrets.token_hex(16)
         g.db = sqlite3.connect(dbpath)
         g.db.row_factory = sqlite3.Row
         if session.get('owner') and g.db.execute('SELECT 1 FROM deleted_accounts WHERE id=?',(session['owner'],)).fetchone():
@@ -155,6 +156,10 @@ def create_app(database=None, secret=None, jobs_database=None):
         if request.method == "POST" and not hmac.compare_digest(
                 request.form.get("csrf", "").encode(), session["csrf"].encode()):
             abort(400)
+        if request.method == "POST" and request.path in {"/coach","/profile","/integrations","/auth/google"}:
+            from release_limits import reserve_login
+            if not reserve_login(g.db, request.remote_addr or "local", f"{request.path}:{session.get('owner') or request.remote_addr}",app.secret_key):
+                abort(429)
         if request.endpoint == "profile" and "owner" not in session:
             return redirect(url_for("account"))
 
@@ -165,6 +170,8 @@ def create_app(database=None, secret=None, jobs_database=None):
 
     @app.after_request
     def private(response):
+        response.headers["X-Request-ID"] = g.request_id
+        audit(g.request_id,request.method,response.status_code)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -434,7 +441,7 @@ def create_app(database=None, secret=None, jobs_database=None):
                     data = upload.read(LIMIT + 1)
                     if len(data) > LIMIT:
                         raise ValueError("File too large")
-                    parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract",Path(upload.filename).name],
+                    parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract","resume"+Path(upload.filename).suffix.lower()],
                                             input=data,capture_output=True,timeout=20,check=True)
                     evidence = parsed.stdout.decode("utf-8")
                 except Exception:

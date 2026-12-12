@@ -23,3 +23,9 @@ node_modules/
 .next/
 .env.local
 !.env.example
+
+next-env.d.ts
+*.tsbuildinfo
+.coverage
+playwright-report/
+test-results/

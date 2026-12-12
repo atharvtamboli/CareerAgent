@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -212,7 +213,7 @@ class ReleaseTests(unittest.TestCase):
             root = Path(folder)
             app = create_app(root/"private.sqlite", "test", root/"jobs.sqlite")
             a, b = app.test_client(), app.test_client()
-            with sqlite3.connect(root/"private.sqlite") as db:
+            with closing(sqlite3.connect(root/"private.sqlite")) as db, db:
                 db.executemany("INSERT INTO applications(owner,company,job_id,title) VALUES(?,?,?,?)",
                                [(1,"Employer","a","Alice private"),(2,"Employer","b","Bob private")])
             for client, owner, other, title in [(a,1,2,"Alice private"),(b,2,1,"Bob private")]:

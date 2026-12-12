@@ -1,0 +1,35 @@
+# Production release ledger
+Baseline ec243b8, 18 reachable commits. The parent folder is an unversioned pilot with private SQLite files. Work only in this clean clone. No hosted cutover, charges, automatic submissions, fabricated evidence or hiring predictions.
+
+## Audit and architecture
+Flask owns accounts, confirmation, private imports, ranking, kits, calendar, coach and data rights. Four Next pages proxy private reads. FastAPI and Alembic cover public keyset search only. Existing PDF layout and spacing repair, CSRF, basic headers, feed queue and limited isolation tests provide a baseline. Old audit references outdated package versions. Release workflow has separate catalogue, Python and Next jobs. No Docker CLI found on this host.
+Target one HTTPS origin serving Next and /api/v1 FastAPI with OpenAPI contracts, pooled PostgreSQL catalogue and owner-scoped records, separate durable worker. Keep local Flask and SQLite until each row below is independently proven. Keep optional integrations off, require consent and link to sources.
+
+## Ordered release gates
+Unchecked means no release approval. Record evidence and commit IDs as work lands.
+- [ ] 1 Security. Rotation, history scan, locks, audits, request validation, production policy, logs and probes. Risk of exposed historical provider credentials.
+- [ ] 2 Data. Alembic, full-text index, vector fallback, transactional two-user migration, checksums and restore. Risk of orphan history and stale sessions.
+- [ ] 3 API. Typed contract, session and object isolation matrix. Risk of cross-user identifiers.
+- [ ] 4 Extraction. OCR and 30 labelled fixtures, confidence, manual confirmation and offline fallback. Risk of false academic dates.
+- [ ] 5 Ranking. 200 labelled pairs, conflict rate, precision and bucket accuracy, canonical identity and expiry.
+- [ ] 6 Reliability. Durable leases, approved sources, retries, deduped alerts, restart and 72h simulation.
+- [ ] 7 UI. Parity, 360px and desktop Playwright, axe and manual AA review.
+- [ ] 8 Sandbox. INR checkout, verified events, cancellation, refund and access tests. No real keys.
+- [ ] 9 Delivery. Compose seed, CI, monitoring, restore and rollback, load results, policy drafts and staging instructions.
+- [ ] 10 Cleanup. Package boundaries, docs, coverage >=80% per critical domain, clean clone CI.
+
+## Parity checklist before retirement
+- [ ] Password and Google identity, logout and session invalidation
+- [ ] Upload, edit, confirm, evidence and history
+- [ ] Search, filters, eligibility reasons, detail, discovery and employer link
+- [ ] Save, dismiss, digest, alerts, reminders, calendar and ICS
+- [ ] Kit edit, review, version restore, DOCX and tracker
+- [ ] Consent, campus, pasted mail, EML, Gmail selection and revoke
+- [ ] Practice, coach, task progress and optional generation
+- [ ] Reauthenticated export, deletion and stale session denial
+- [ ] Operator sources, approvals and refresh
+
+Owner gates include provider rotation, live Google verification, student pilot, legal approval, billing activation, domain and hosting. Do not enable paid services.
+
+### 1 Foundation evidence
+Gitleaks 8.30.1 git --redact --log-opts="--all" scanned 18 commits, 610093 bytes, no leaks. pip-audit --local reported no known vulnerabilities for the base API and test environment. npm audit found 0. Next 16.5.1 built seven static outputs. unittest discovery with pattern *.py ran 14 tests, 13 passed, disposable Postgres skipped. Fixed a Windows SQLite handle leak in the test. Direct packages pinned. Legacy Flask forms still use their original validators. Optional embeddings were not installed or audited. Request logs use an allowlist, run uvicorn with --no-access-log. Production must remain closed until private route validation and parity pass.
