@@ -55,6 +55,8 @@ def create_api(path: Path) -> FastAPI:
     install(app)
     from api.workspace import router
     app.include_router(router)
+    from api.billing import router as billing
+    app.include_router(billing)
 
     @app.get("/healthz")
     @app.get("/api/v1/health/live")
@@ -114,3 +116,4 @@ def create_api(path: Path) -> FastAPI:
 
 
 app = create_api(Path(os.environ.get("CAREER_CATALOGUE_PATH", Path(__file__).resolve().parents[1] / "career.sqlite")))
+

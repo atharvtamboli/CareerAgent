@@ -125,3 +125,6 @@ def exercise(t, c):
     c.cookies.clear()
     c.cookies.set("career", bob)
     t.assertEqual(c.get(p + "profile").status_code, 200)
+    from payment_checks import check
+
+    check(t, c)

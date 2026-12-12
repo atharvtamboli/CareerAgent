@@ -33,6 +33,8 @@ TABLES = [
     "source_tasks",
     "search_usage",
     "discovery_limits",
+    "purchases",
+    "billing_events",
 ]
 import argparse
 import hashlib
@@ -158,3 +160,4 @@ if __name__ == "__main__":
             print(restore(db, args.files[0], args.dry_run))
         else:
             print(reconcile(db, legacy(args.files), args.dry_run))
+
