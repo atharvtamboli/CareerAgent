@@ -1,29 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Pause decorative animation when a scene leaves the viewport.
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        entry.target.classList.toggle("paused", !entry.isIntersecting);
-      }
-    }, { threshold: 0.05 });
-    document.querySelectorAll(".motion-scene").forEach(scene => observer.observe(scene));
-  }
-
-  const core = document.querySelector("[data-core]");
-  if (core) {
-    const buttons = [...document.querySelectorAll("[data-layer-choice]")];
-    for (const button of buttons) {
-      button.addEventListener("click", () => {
-        core.dataset.layer = button.dataset.layerChoice;
-        for (const choice of buttons) {
-          const selected = choice === button;
-          choice.classList.toggle("selected", selected);
-          choice.setAttribute("aria-pressed", String(selected));
-        }
-      });
-    }
-  }
-
   const fileInput = document.querySelector("#cv");
   if (fileInput) {
     const zone = document.querySelector("[data-dropzone]");
@@ -68,3 +43,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+

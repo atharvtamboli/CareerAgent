@@ -33,18 +33,19 @@ export default function MatchesPage() {
     setResult({kind:"loading"});
     setFilter({mode,page});
   }
-  return <main id="main"><header><Link href="/">CareerAgent</Link></header><h1>My opportunities</h1>
-    <p><a href="/profile">Review my résumé and profile</a> · <a href="/openings">All filters and campus notices</a></p>
+  return <main id="main"><h1>My matches</h1>
+    <p><a href="/profile">Edit profile</a> · <a href="/openings">All filters</a></p>
     <nav aria-label="Eligibility filters">{(Object.keys(tabs) as Mode[]).map(mode=><button key={mode} aria-pressed={mode===filter.mode} onClick={()=>show(mode,1)}>{tabs[mode]}</button>)}</nav>
     {result.kind==="loading" && <p role="status">Finding your opportunities…</p>}
     {result.kind==="signedOut" && <p><a href="/account">Sign in to see your matches</a></p>}
     {result.kind==="failed" && <p role="alert">Matches could not load. <button onClick={()=>show(filter.mode,filter.page)}>Try again</button></p>}
     {result.kind==="ready" && (!result.data.confirmed ? <p><a href="/profile">Confirm your profile</a> to see personalized results.</p> :
       <><p role="status">{result.data.total} employer openings in this view</p>
-      <ul>{result.data.items.map(job=><li key={job.detail}><small>{job.company}</small><h2><a href={job.detail}>{job.title}</a></h2><p>{job.location}</p>
+      {!result.data.items.length && <p>No roles in this view. <Link href="/openings">Explore all openings</Link></p>}<ul>{result.data.items.map(job=><li key={job.detail}><small>{job.company}</small><h2><a href={job.detail}>{job.title}</a></h2><p>{job.location}</p>
         {job.skills.length>0 && <p>Matched skills · {job.skills.join(", ")}</p>}
         {job.requirements.length>0 && <details><summary>Eligibility evidence</summary><ul>{job.requirements.map((r,i)=><li key={r.id+i}>{r.message}</li>)}</ul></details>}</li>)}</ul>
       {result.data.page>1 && <button onClick={()=>show(filter.mode,result.data.page-1)}>Previous</button>}
       {result.data.page<result.data.pages && <button onClick={()=>show(filter.mode,result.data.page+1)}>Next</button>}</>)}
     </main>;
 }
+

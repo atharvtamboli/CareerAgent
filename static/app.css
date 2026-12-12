@@ -458,3 +458,22 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.7 ui-monospac
 .form-field select{width:100%;font:inherit;color:inherit;padding:.7rem .85rem;border:1px solid #cfcec5;border-radius:.6rem;background:#fff}
 
 .job-highlights{font-size:.92rem;max-width:78ch}.job-highlights li::marker{color:#9b481f}
+
+/* Student workspace */
+:root{--muted:#53635b;--paper:#faf9f5;--ink:#162f28;--surface:#fffefa}
+.entry{display:grid;grid-template-columns:1.2fr 1fr;gap:9%;align-items:center;min-height:78vh;padding-block:56px;max-width:1050px}
+.entry h1,.page-intro h1{font:400 clamp(64px,8vw,112px)/.94 "Instrument Serif",Georgia,serif;letter-spacing:-.035em}
+.entry h1 em{color:#a63d1c;font-style:italic}.entry-copy p{max-width:410px;font-size:18px;line-height:1.6;margin:24px 0;color:var(--muted)}
+.entry .account-card{padding:clamp(22px,3vw,40px);box-shadow:0 14px 44px #243c2910;border-radius:20px}
+.entry .button-primary,.workspace .button-primary{background:#162f28;color:white}
+.entry .field-hint{font-size:13px;color:var(--muted);margin-bottom:0}
+.page-intro h1{font-size:clamp(44px,5vw,72px)}
+.more-filters summary{font-size:14px;cursor:pointer;margin-top:14px;font-weight:650}
+.panel,.job-card{box-shadow:none;border-radius:16px}
+.workspace-nav a.active{background:#e3eee5;color:#184838}.sidebar-bottom>a{display:flex;align-items:center;gap:9px;padding:10px;font-size:14px}
+.sidebar-bottom>a svg{width:18px;height:18px}
+@media(max-width:900px){
+.sidebar-bottom{position:static;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sidebar-bottom>a{padding:6px;font-size:13px}.sidebar-bottom>a svg{display:none}
+.sidebar{position:static}.entry{grid-template-columns:1fr;gap:28px;max-width:510px;padding:36px 0}.entry h1 br{display:none}.entry h1 br:after{content:" "}.entry h1 em{margin-left:.15em}.entry-copy p{font-size:16px;margin:16px 0}
+}

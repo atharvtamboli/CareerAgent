@@ -2,7 +2,7 @@
 {% block title %}Resume lab — Career Agent{% endblock %}
 {% block breadcrumb %}Resume lab{% endblock %}
 {% block body %}
-<div class="page-intro"><div><div class="eyebrow"><svg><use href="#i-user"/></svg> Your career identity</div><h1>Build your career profile.</h1><p>Turn your experience into the foundation for every opportunity search.</p></div><a class="button button-dark" href="{{ url_for('openings') }}">Find my opportunities <svg><use href="#i-arrow"/></svg></a></div>
+<div class="page-intro"><div><h1>My profile</h1></div><a class="button button-dark" href="{{ url_for('openings') }}">Find my opportunities <svg><use href="#i-arrow"/></svg></a></div>
 <div class="profile-layout">
   <div>
     <section class="panel profile-form" id="preferences">
@@ -53,11 +53,12 @@
         </label>
         <button class="button button-dark full-width" name="action" value="upload">Extract CV text <svg><use href="#i-arrow"/></svg></button>
       </form>
-      <p class="field-hint">Text PDFs only, up to 20 pages. A new upload replaces previous extracted text.</p>
+      <p class="field-hint">Up to 20 PDF pages. Scans require local OCR. A new upload replaces previous extracted text.</p>
       {% if evidence %}<details class="evidence-details"><summary><span class="status-dot"></span> Review extracted text <svg><use href="#i-chevron"/></svg></summary><pre>{{ evidence }}</pre></details>{% endif %}
     </section>
     <section class="panel privacy-panel"><span class="module-icon green"><svg><use href="#i-shield"/></svg></span><h2>Private by design</h2><p>Your CV stays in your account. Local matching uses the details you confirm.</p></section>
   </aside>
 </div>
 {% endblock %}
+
 
