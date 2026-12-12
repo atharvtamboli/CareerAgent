@@ -1,0 +1,62 @@
+x-python: &python
+  build:
+    context: .
+    target: api
+  environment: &env
+    DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:-localdemo}@db/career
+    CAREER_ENV: ${CAREER_ENV:-development}
+    CAREER_SESSION_SECRET: ${CAREER_SESSION_SECRET:-}
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: career
+      POSTGRES_USER: career
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdemo}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U career"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  migrate:
+    <<: *python
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: [pilot:/data]
+    command: ["sh","-ec","alembic upgrade head && if [ \"$$CAREER_ENV\" = development ]; then python -m ops.seed; fi"]
+  api:
+    <<: *python
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *python
+    build: {context: ., target: worker}
+    environment:
+      <<: *env
+      CAREER_APPROVED_SOURCES: ${CAREER_APPROVED_SOURCES:-}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+    stop_grace_period: 90s
+  pilot:
+    <<: *python
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: ["gunicorn","--bind","0.0.0.0:5050","--timeout","60","ops.pilot:app"]
+    volumes: [pilot:/data]
+  web:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+      pilot: {condition: service_started}
+volumes:
+  postgres: {}
+  pilot: {}
