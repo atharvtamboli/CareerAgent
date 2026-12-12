@@ -288,6 +288,16 @@ def specialties(text):
     return {name for name,pattern in SPECIALTIES.items() if re.search(pattern,text,re.I)}
 
 
+def canonical(url):
+    from urllib.parse import urlsplit,parse_qsl,urlencode
+    try:
+        parts=urlsplit(url)
+        params=sorted((k,v) for k,v in parse_qsl(parts.query,keep_blank_values=True) if not k.lower().startswith("utm_") and k.lower() not in {"gh_src","gclid","fbclid"})
+        return (parts.netloc.casefold(),parts.path.rstrip("/"),urlencode(params),parts.fragment)
+    except ValueError:
+        return url
+
+
 def rank_jobs(rows, fields, query, personalized, *, use_semantics=True, bucket="recommended", vector_path=None, owner=None, profile_path=None):
     if not personalized:
         found=[]
@@ -296,7 +306,7 @@ def rank_jobs(rows, fields, query, personalized, *, use_semantics=True, bucket="
         for job in rows:
             if words and not all(word in " ".join(job[k] for k in ("title","description","company","location")).casefold() for word in words):
                 continue
-            key=job["url"].split("?")[0].rstrip("/") if "url" in job.keys() else (job["company"],job["id"])
+            key=canonical(job["url"]) if "url" in job.keys() and job["url"] else (job["company"],job["id"])
             if key not in seen:
                 seen.add(key)
                 found.append((job,[],False))
@@ -331,9 +341,9 @@ def rank_jobs(rows, fields, query, personalized, *, use_semantics=True, bucket="
         strict_location = fields.get("location_preference","strict") != "flexible"
         if personalized and internship and not job_intern:
             continue
-        if personalized and locations and strict_location and not location_match:
-            continue
         conflicts, academic_notes = eligibility(job, fields) if personalized else ([], [])
+        if personalized and locations and strict_location and not location_match:
+            conflicts = conflicts + ["Outside preferred location"]
         state = "excluded" if conflicts else "review" if needs_academic_review(academic_notes) else "recommended"
         if personalized and state != bucket:
             continue
@@ -379,7 +389,7 @@ def rank_jobs(rows, fields, query, personalized, *, use_semantics=True, bucket="
     unique = []
     for result in results:
         job = result[0]
-        key = job["url"].split("?")[0].rstrip("/") if "url" in job.keys() else (job["company"],job["id"])
+        key = canonical(job["url"]) if "url" in job.keys() and job["url"] else (job["company"],job["id"])
         if key not in seen:
             seen.add(key)
             unique.append(result)
