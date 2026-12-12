@@ -142,3 +142,8 @@ class PostgresCatalogueTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     reconcile(pg, data)
                 self.assertEqual(restore(pg, target), result)
+
+            from workspace_checks import exercise
+
+            with TestClient(create_api(source), raise_server_exceptions=True) as client:
+                exercise(self, client)

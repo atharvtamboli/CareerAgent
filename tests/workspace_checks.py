@@ -1,0 +1,127 @@
+import secrets
+
+
+def exercise(t, c):
+    c.headers.update({"X-Career-Request": "1"})
+    password = secrets.token_urlsafe(20)
+
+    def register(name):
+        r = c.post(
+            "/api/v1/auth/register",
+            json=dict(email=name + "@example.test", password=password),
+        )
+        t.assertEqual(r.status_code, 200, r.text)
+        return c.cookies["career"]
+
+    p = "/api/v1/me/"
+    role = dict(company="A", job_id="2")
+    t.assertEqual(c.get(p + "profile").status_code, 401)
+    token = register("alice")
+    t.assertEqual(
+        c.post(
+            p + "resume",
+            files={"file": ("cv.txt", b"Skills\nPython")},
+            data={"consent": "false"},
+        ).status_code,
+        403,
+    )
+    r = c.post(
+        p + "resume",
+        files={"file": ("cv.txt", b"Skills\nPython")},
+        data={"consent": "true"},
+    )
+    t.assertEqual(r.status_code, 200, r.text)
+    t.assertFalse(c.get(p + "matches").json()["confirmed"])
+    secret = "Alice-private"
+    t.assertEqual(
+        c.put(
+            p + "profile",
+            json=dict(
+                fields=dict(name=secret, skills="Go", roles="Engineer"), confirm=True
+            ),
+        ).status_code,
+        200,
+    )
+    t.assertTrue(c.get(p + "matches").json()["confirmed"])
+    t.assertEqual(
+        c.put(
+            p + "roles", json=dict(**role, state="saved", reminder="2027-01-03")
+        ).status_code,
+        200,
+    )
+    t.assertIn("20270103", c.get(p + "calendar.ics").text)
+    r = c.post(p + "applications", json=role)
+    t.assertEqual(r.status_code, 200, r.text)
+    kit = p + "applications/" + str(r.json()["id"])
+    payload = dict(resume=secret, cover="test", answers="draft", reviewed=True)
+    version = c.put(kit, json=payload).json()["version"]
+    export = kit + "/" + str(version) + "/docx"
+    t.assertTrue(c.get(export).content.startswith(b"PK"))
+    t.assertEqual(
+        c.post(
+            p + "imports",
+            json=dict(
+                consent=True,
+                kind="paste",
+                raw="",
+                fields=dict(
+                    company="A",
+                    title=secret,
+                    description="Test",
+                    url="https://example.org/jobs",
+                ),
+            ),
+        ).status_code,
+        200,
+    )
+    c.cookies.clear()
+    c.cookies.set("career", token)
+    t.assertEqual(
+        c.post(p + "practice", json=dict(**role, due="2027-03-01")).status_code, 200
+    )
+    task = c.get(p + "learning-plans").json()[0]["id"]
+    c.cookies.clear()
+    bob = register("bob")
+    t.assertEqual(c.put(p + f"tasks/{task}?completed=true").status_code, 404)
+    t.assertEqual(c.get(p + "imports").json(), [])
+    t.assertEqual(c.get(p + "learning-plans").json(), [])
+    for endpoint in [
+        "profile",
+        "roles",
+        "applications",
+        "matches",
+        "calendar",
+        "calendar.ics",
+        "jobs/A/2",
+    ]:
+        r = c.get(p + endpoint + "?owner=1")
+        t.assertEqual(r.status_code, 200, r.text)
+        t.assertNotIn(secret, r.text)
+    t.assertEqual(c.get(kit).status_code, 404)
+    t.assertEqual(c.put(kit, json=payload).status_code, 404)
+    t.assertEqual(c.get(export).status_code, 404)
+    t.assertEqual(c.get("/api/v1/sources").status_code, 403)
+    t.assertNotIn(
+        secret, c.post(p + "privacy/export", json=dict(password=password)).text
+    )
+    c.cookies.clear()
+    c.cookies.set("career", token)
+    t.assertIn(secret, c.post(p + "privacy/export", json=dict(password=password)).text)
+    t.assertEqual(
+        c.post(
+            p + "privacy/delete", json=dict(password="bad", confirmation="DELETE")
+        ).status_code,
+        403,
+    )
+    t.assertEqual(
+        c.post(
+            p + "privacy/delete", json=dict(password=password, confirmation="DELETE")
+        ).status_code,
+        200,
+    )
+    c.cookies.clear()
+    c.cookies.set("career", token)
+    t.assertEqual(c.get(p + "profile").status_code, 401)
+    c.cookies.clear()
+    c.cookies.set("career", bob)
+    t.assertEqual(c.get(p + "profile").status_code, 200)

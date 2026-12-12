@@ -35,17 +35,26 @@ def create_api(path: Path) -> FastAPI:
         nonlocal postgres
         if os.environ.get("DATABASE_URL"):
             from api.postgres import Catalogue
+            from psycopg_pool import ConnectionPool
+            from psycopg.rows import dict_row
+            app.state.pool=ConnectionPool(os.environ["DATABASE_URL"].replace("+asyncpg",""),min_size=1,max_size=5,kwargs={"row_factory":dict_row},open=True)
+            app.state.limits=ConnectionPool(os.environ["DATABASE_URL"].replace("+asyncpg",""),min_size=0,max_size=2,kwargs={"row_factory":dict_row},open=True)
             postgres = Catalogue(os.environ["DATABASE_URL"])
         try:
             yield
         finally:
             if postgres:
+                app.state.limits.close()
+                app.state.pool.close()
                 await postgres.engine.dispose()
+                postgres=None
 
     app = FastAPI(title="CareerAgent catalogue", version="1.0", lifespan=lifespan)
 
     from api.security import install
     install(app)
+    from api.workspace import router
+    app.include_router(router)
 
     @app.get("/healthz")
     @app.get("/api/v1/health/live")
