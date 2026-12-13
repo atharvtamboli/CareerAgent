@@ -117,6 +117,24 @@ def tick(db, approved, clock=time.time, pull=retrieve):
                             job["id"],
                         ),
                     )
+            for row in rows:
+                due = deadline_for(row["description"])
+                if due and 0 <= (due - stamp.date()).days <= 3:
+                    db.execute(
+                        """INSERT INTO career_alerts
+                    SELECT f.owner,f.company,f.job_id,'deadline',%s,%s,%s,%s
+                    FROM job_feedback f LEFT JOIN alert_preferences a ON f.owner=a.owner
+                    WHERE f.company=%s AND f.job_id=%s AND f.state='saved' AND coalesce(a.deadlines,1)=1
+                    ON CONFLICT DO NOTHING""",
+                        (
+                            due.isoformat(),
+                            row["title"],
+                            row["url"],
+                            stamp.isoformat(),
+                            company,
+                            row["id"],
+                        ),
+                    )
         delay = 21600 if rows else min(21600, 300 * 2 ** (attempts - 1))
         db.execute(
             "INSERT INTO health VALUES(%s,%s,%s) ON CONFLICT(company) DO UPDATE SET attempted=excluded.attempted,error=excluded.error",

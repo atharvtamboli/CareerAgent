@@ -12,7 +12,7 @@ Unchecked means no release approval. Record evidence and commit IDs as work land
 - [ ] 3 API. Typed contract, session and object isolation matrix. Risk of cross-user identifiers.
 - [x] 4 Extraction. OCR and 30 labelled fixtures, confidence, manual confirmation and offline fallback. Risk of false academic dates.
 - [x] 5 Ranking. 200 labelled pairs, conflict rate, precision and bucket accuracy, canonical identity and expiry.
-- [ ] 6 Reliability. Durable leases, approved sources, retries, deduped alerts, restart and 72h simulation.
+- [x] 6 Reliability. Durable leases, approved sources, retries, deduped alerts, restart and 72h simulation.
 - [ ] 7 UI. Parity, 360px and desktop Playwright, axe and manual AA review.
 - [ ] 8 Sandbox. INR checkout, verified events, cancellation, refund and access tests. No real keys.
 - [ ] 9 Delivery. Compose seed, CI, monitoring, restore and rollback, load results, policy drafts and staging instructions.
@@ -76,3 +76,14 @@ c722418 passed all five GitHub jobs and was promoted. Added version restoration 
 Provider commit dce5fc5 passed the five CI jobs. New workspace at /studio/account uses /rest mapped to FastAPI /api/v1. The original private UI remains available for comparison. Native pages cover accounts, manual profile confirmation, evidence, role search, job detail, saved roles, drafts, versions, follow-up, agenda, tasks, alerts, imports, privacy, sources and test billing. The first employer-detail lookup failed for punctuation in a synthetic employer name. Changed the lookup to query parameters. Local tests then passed 21/21 in 29.599s with OCR and native PostgreSQL. The four Playwright cases passed in 2.4 minutes, both original and PostgreSQL journeys at 1360 and 360px. The PostgreSQL path covered registration, upload, confirmation, match, job detail, preparation, review, DOCX download and deletion. Tested axe tags on the kit editor in addition to the three reference views. Final display labels and timestamps passed tsc and ESLint and require the same CI rerun.
 
 Remaining release risks supersede earlier partial status notes. Do not retire Flask or SQLite until discovery, all advanced filters, notification preferences, inbox review, provider and operator parity pass written acceptance. The evidence above does not establish exhaustive object isolation, WCAG conformance, live provider behavior, multi-replica recovery or representative student accuracy. Keep public production closed pending these checks.
+
+### Release evidence and remaining gates
+
+[7155b35](https://github.com/atharvtamboli/CareerAgent/commit/7155b35) passed [Compose and integration](https://github.com/atharvtamboli/CareerAgent/actions/runs/49073125397) and [release checks](https://github.com/atharvtamboli/CareerAgent/actions/runs/49073125395) before promotion. The public Next callback paths are under /rest as described in OPERATIONS.md. Use /api/v1 only for direct API routing.
+
+- [x] Added employer, workplace and internship filters with cursors bound to the search. Workplace uses explicit title or location text. Other arrangements can be missed.
+- [x] Added account-specific notification preferences, purchase records in private export and saved-role deadline alerts within three days. Verified opt-out and deduplication.
+- [x] Simulated a worker interruption after claiming a task. No reclaim at 299 seconds. Recovery succeeded at 301 seconds with no extra match notifications.
+- [x] Local tests including PostgreSQL migration, restore, isolation and OCR ran 21 tests in 25.683s, OK. Module coverage measured matching 87%, privacy 98%, workspace 91%, billing 77%. The 72-hour simulation recorded 13 attempts, one injected error, 66,039 peak traced bytes and zero seconds of maximum simulated lag. Synthetic evaluation matched 150/150 fields and 240/240 buckets with precision@3 of 1 and 0/120 conflict recommendations.
+- [ ] Verify discovery, remaining filter and reminder behavior, imports, coach, Google and operator actions against Flask. Keep the stores separate. Review every legacy input and owner boundary, complete keyboard and screen reader testing, and test concurrent workers under realistic load.
+- [ ] Verify sandbox redirects, refunds and provider events with real test accounts, configure required GitHub checks and run a hosted rehearsal. Retain the legacy modules until parity permits removal. No public deployment approved.

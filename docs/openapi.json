@@ -914,6 +914,56 @@
         }
       }
     },
+    "/api/v1/me/preferences": {
+      "get": {
+        "summary": "Preferences",
+        "operationId": "preferences_api_v1_me_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Configure",
+        "operationId": "configure_api_v1_me_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/billing/checkout": {
       "post": {
         "summary": "Checkout",
@@ -1302,6 +1352,47 @@
               "maxLength": 160,
               "default": "",
               "title": "Q"
+            }
+          },
+          {
+            "name": "employer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Employer"
+            }
+          },
+          {
+            "name": "workplace",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "remote",
+                "hybrid",
+                "on-site"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Workplace"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "internship"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Role"
             }
           },
           {
@@ -1701,6 +1792,25 @@
           "due"
         ],
         "title": "Practice"
+      },
+      "Preferences": {
+        "properties": {
+          "matches": {
+            "type": "boolean",
+            "title": "Matches"
+          },
+          "deadlines": {
+            "type": "boolean",
+            "title": "Deadlines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "matches",
+          "deadlines"
+        ],
+        "title": "Preferences"
       },
       "Profile": {
         "properties": {

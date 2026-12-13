@@ -49,6 +49,8 @@ type Data = {
   confirmed?: boolean;
   evidence?: string;
   next_cursor?: string;
+  matches?: boolean;
+  deadlines?: boolean;
   job?: Job;
   requirements?: { message: string }[];
   versions?: Version[];
@@ -68,6 +70,7 @@ const labels: Fields = {
   privacy: "Privacy",
   sources: "Sources",
   alerts: "Alerts",
+  preferences: "Alert preferences",
   revisions: "Profile history",
   account: "Your workspace",
   billing: "Practice export",
@@ -236,6 +239,7 @@ export default function Workspace({ section }: { section: string[] }) {
     alerts: "me/alerts",
     "learning-plans": "me/learning-plans",
     billing: "billing/orders",
+    preferences: "me/preferences",
   };
   const path = Object.prototype.hasOwnProperty.call(endpoint, page)
     ? endpoint[page]
@@ -460,6 +464,47 @@ export default function Workspace({ section }: { section: string[] }) {
                   new URLSearchParams(window.location.search).get("q") || ""
                 }
               />
+              <details>
+                <summary>More filters</summary>
+                <Input
+                  name="employer"
+                  label="Exact employer"
+                  initial={
+                    new URLSearchParams(window.location.search).get(
+                      "employer",
+                    ) || ""
+                  }
+                />
+                <label>
+                  Workplace
+                  <select
+                    name="workplace"
+                    defaultValue={
+                      new URLSearchParams(window.location.search).get(
+                        "workplace",
+                      ) || ""
+                    }
+                  >
+                    <option value="">All workplaces</option>
+                    <option value="remote">Remote</option>
+                    <option value="hybrid">Hybrid</option>
+                    <option value="on-site">On-site</option>
+                  </select>
+                </label>
+                <label>
+                  Role type
+                  <select
+                    name="role"
+                    defaultValue={
+                      new URLSearchParams(window.location.search).get("role") ||
+                      ""
+                    }
+                  >
+                    <option value="">All roles</option>
+                    <option value="internship">Internships</option>
+                  </select>
+                </label>
+              </details>
               <button>Search</button>
             </form>
           )}
@@ -481,6 +526,40 @@ export default function Workspace({ section }: { section: string[] }) {
             <a href={base + "me/calendar.ics"} download>
               Download calendar
             </a>
+          )}
+          {page === "preferences" && typeof data.matches === "boolean" && (
+            <form
+              onSubmit={submit(async (f) => {
+                await api("me/preferences", "PUT", {
+                  matches: !!f.matches,
+                  deadlines: !!f.deadlines,
+                });
+                go("alerts");
+              })}
+            >
+              <label className="check">
+                <input
+                  type="checkbox"
+                  name="matches"
+                  defaultChecked={data.matches}
+                />
+                New matches
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  name="deadlines"
+                  defaultChecked={data.deadlines}
+                />
+                Saved role deadlines
+              </label>
+              <button>Save preferences</button>
+            </form>
+          )}
+          {page === "alerts" && (
+            <p>
+              <a href={link("preferences")}>Alert preferences</a>
+            </p>
           )}
           {page === "alerts" && (
             <button
@@ -616,6 +695,9 @@ export default function Workspace({ section }: { section: string[] }) {
                 "?" +
                 new URLSearchParams({
                   q: new URLSearchParams(window.location.search).get("q") || "",
+                  ...Object.fromEntries(
+                    new URLSearchParams(window.location.search),
+                  ),
                   cursor: data.next_cursor,
                 })
               }

@@ -17,6 +17,18 @@ def exercise(t, c):
     role = dict(company="A", job_id="2")
     t.assertEqual(c.get(p + "profile").status_code, 401)
     token = register("alice")
+    for query, total in [
+        ({"employer": "A"}, 1),
+        ({"employer": "B"}, 0),
+        ({"workplace": "remote"}, 0),
+        ({"role": "internship"}, 0),
+    ]:
+        t.assertEqual(
+            len(c.get("/api/v1/openings", params=query).json()["items"]), total
+        )
+    prefs = dict(matches=False, deadlines=True)
+    t.assertEqual(c.put(p + "preferences", json=prefs).json(), prefs)
+    t.assertEqual(c.get(p + "preferences").json(), prefs)
     t.assertEqual(
         c.get(p + "job", params={"company": "A", "jid": "2"}).status_code, 200
     )
@@ -89,6 +101,9 @@ def exercise(t, c):
     task = c.get(p + "learning-plans").json()[0]["id"]
     c.cookies.clear()
     bob = register("bob")
+    t.assertTrue(c.get(p + "preferences").json()["matches"])
+    t.assertEqual(c.delete(p + "imports").status_code, 200)
+    t.assertEqual(c.get("/api/v1/billing/orders").json(), [])
     t.assertEqual(c.put(p + f"tasks/{task}?completed=true").status_code, 404)
     t.assertEqual(c.get(p + "imports").json(), [])
     t.assertEqual(c.get(p + "learning-plans").json(), [])

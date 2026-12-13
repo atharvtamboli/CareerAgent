@@ -564,6 +564,9 @@ def privacy(
         response.delete_cookie("career")
         return {"deleted": True}
     result = {"email": account["email"]}
+    result["purchases"] = db.execute(
+        "SELECT id,amount,state FROM purchases WHERE owner=%s", (uid,)
+    ).fetchall()
     for t in OWNER_TABLES:
         if t != "profile_vectors":
             result[t] = db.execute(
@@ -741,3 +744,26 @@ def refresh(body: Source, uid=Depends(owner), db=Depends(database)):
         (body.company,),
     )
     return {"scheduled": True}
+
+
+class Preferences(Input):
+    matches: bool
+    deadlines: bool
+
+
+@router.get("/me/preferences")
+def preferences(uid=Depends(owner), db=Depends(database)):
+    row = db.execute(
+        "SELECT matches,deadlines FROM alert_preferences WHERE owner=%s", (uid,)
+    ).fetchone()
+    return Preferences(**row) if row else Preferences(matches=True, deadlines=True)
+
+
+@router.put("/me/preferences")
+def configure(body: Preferences, uid=Depends(owner), db=Depends(database)):
+    db.execute(
+        """INSERT INTO alert_preferences VALUES(%s,%s,%s) ON CONFLICT(owner)
+    DO UPDATE SET matches=excluded.matches,deadlines=excluded.deadlines""",
+        (uid, int(body.matches), int(body.deadlines)),
+    )
+    return body

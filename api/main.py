@@ -5,10 +5,12 @@ import binascii
 import json
 import os
 import sqlite3
+import re
 from contextlib import closing, asynccontextmanager
 from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from urllib.parse import urlsplit
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
@@ -108,9 +110,13 @@ def create_api(path: Path) -> FastAPI:
     @app.get("/api/v1/openings", response_model=Page)
     async def openings(
         q: str = Query("", max_length=160),
+        employer: str = Query("", max_length=200),
+        workplace: Literal["", "remote", "hybrid", "on-site"] = "",
+        role: Literal["", "internship"] = "",
         cursor: str = Query("", max_length=4096),
         limit: int = Query(25, ge=1, le=100),
     ):
+        key = json.dumps([q, employer, workplace, role], ensure_ascii=True)
         company, job_id = "", ""
         if cursor:
             try:
@@ -121,7 +127,7 @@ def create_api(path: Path) -> FastAPI:
                     not isinstance(values, list)
                     or len(values) != 3
                     or not all(isinstance(v, str) for v in values)
-                    or values[0] != q
+                    or values[0] != key
                 ):
                     raise ValueError
                 _, company, job_id = values
@@ -132,17 +138,41 @@ def create_api(path: Path) -> FastAPI:
             with closing(
                 sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
             ) as db:
+                db.create_function(
+                    "is_internship",
+                    1,
+                    lambda title: bool(
+                        re.search(r"\bintern(?:ship)?s?\b", title or "", re.I)
+                    ),
+                )
                 return db.execute(
                     """SELECT company,id,title,location,url FROM jobs
                     WHERE active=1 AND (company,id)>(?,?) AND
                     (instr(lower(title),lower(?)) OR instr(lower(company),lower(?)) OR instr(lower(location),lower(?)))
+                    AND (?='' OR lower(company)=lower(?))
+                    AND (?='' OR instr(lower(coalesce(location,'') || ' ' || title),?)>0)
+                    AND (?='' OR is_internship(title))
                     ORDER BY company,id LIMIT ?""",
-                    (company, job_id, q, q, q, limit + 1),
+                    (
+                        company,
+                        job_id,
+                        q,
+                        q,
+                        q,
+                        employer,
+                        employer,
+                        workplace,
+                        workplace,
+                        role,
+                        limit + 1,
+                    ),
                 ).fetchall()
 
         try:
             rows = (
-                await postgres.rows(q, company, job_id, limit + 1)
+                await postgres.rows(
+                    q, company, job_id, limit + 1, employer, workplace, role
+                )
                 if postgres
                 else await run_in_threadpool(local_rows)
             )
@@ -172,7 +202,7 @@ def create_api(path: Path) -> FastAPI:
         token = None
         if len(rows) > limit:
             token = base64.urlsafe_b64encode(
-                json.dumps([q, items[-1].company, items[-1].id]).encode()
+                json.dumps([key, items[-1].company, items[-1].id]).encode()
             ).decode()
         return Page(items=items, next_cursor=token)
 

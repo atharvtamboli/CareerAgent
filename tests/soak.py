@@ -1,3 +1,4 @@
+from datetime import datetime, timezone, timedelta
 import tracemalloc
 from career import Posting
 from worker.runner import tick
@@ -40,3 +41,54 @@ def simulate(t, db):
         ).fetchone()["n"],
         2,
     )
+
+    # Stop after the lease commits, before any fetched rows are written.
+    def crash(company):
+        raise InterruptedErrorForTest()
+
+    class InterruptedErrorForTest(Exception):
+        pass
+
+    clock = start + 72 * 3600 + 3600
+    with t.assertRaises(InterruptedErrorForTest):
+        tick(db, {"Synthetic"}, lambda: clock, crash)
+    t.assertIsNone(tick(db, {"Synthetic"}, lambda: clock + 299, pull))
+    t.assertTrue(tick(db, {"Synthetic"}, lambda: clock + 301, pull)[0])
+    t.assertEqual(
+        db.execute(
+            "SELECT count(*) n FROM career_alerts WHERE company='Synthetic'"
+        ).fetchone()["n"],
+        2,
+    )
+
+    owners = [
+        r["owner"] for r in db.execute("SELECT owner FROM profiles ORDER BY owner")
+    ]
+    t.assertEqual(len(owners), 2)
+    for owner in owners:
+        db.execute(
+            "INSERT INTO job_feedback VALUES (%s,'Synthetic','1','saved')", (owner,)
+        )
+    db.execute(
+        "INSERT INTO alert_preferences VALUES (%s,1,0) ON CONFLICT(owner) DO UPDATE SET deadlines=0",
+        (owners[1],),
+    )
+    due = datetime.fromtimestamp(clock, timezone.utc).date() + timedelta(days=2)
+
+    def closing(company):
+        return {
+            "1": Posting(
+                "Engineer",
+                "India",
+                "https://example.org/role",
+                f"Python. Apply by {due}",
+                {},
+            )
+        }
+
+    for hours in (7, 14):
+        t.assertTrue(tick(db, {"Synthetic"}, lambda: clock + hours * 3600, closing)[0])
+    reminders = db.execute(
+        "SELECT owner FROM career_alerts WHERE company='Synthetic' AND kind='deadline'"
+    ).fetchall()
+    t.assertEqual([r["owner"] for r in reminders], owners[:1])

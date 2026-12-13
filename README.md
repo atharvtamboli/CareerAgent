@@ -2,7 +2,7 @@
 
 Find internships and graduate roles, check the evidence behind each match, and prepare applications you review and submit yourself.
 
-[Production plan](docs/PRODUCTION_PLAN.md) Â· [API contract](docs/openapi.json) Â· [Operations](docs/OPERATIONS.md) Â· [Security](SECURITY.md)
+[Production plan](docs/PRODUCTION_PLAN.md) · [API contract](docs/openapi.json) · [Operations](docs/OPERATIONS.md) · [Security](SECURITY.md)
 
 ## Try the synthetic demo
 
@@ -27,8 +27,8 @@ Check [API readiness](http://127.0.0.1:8000/readyz) and [OpenAPI JSON](http://12
 | --- | --- |
 | frontend/ | Next.js search, matches, tracker, agenda and practice. Same-origin rewrites retain Flask workflows. |
 | api/ | FastAPI public catalogue and separate PostgreSQL student API, sessions, profile review, evidence, drafts, export, privacy and sandbox billing. |
-| core/ | Deterministic eligibility, ranking, rÃ©sumÃ© suggestions and pilot privacy. Root compatibility imports preserve local clients. |
-| worker/ | PostgreSQL source leases, retries, expiry and deduplicated match notifications. Fetches are disabled until approved. |
+| core/ | Deterministic eligibility, ranking, résumé suggestions and pilot privacy. Root compatibility imports preserve local clients. |
+| worker/ | PostgreSQL source leases, retries, expiry and deduplicated match and saved-role deadline notifications. Fetches are disabled until approved. |
 | migrations/ | Alembic catalogue, private records, operations and sandbox orders. |
 | profile_app.py and templates/ | Reference Flask experience, including Google and selected Gmail workflows. |
 | ops/ and tests/ | Synthetic seed, load test, PostgreSQL rehearsal, labelled evaluation, browser server and isolation tests. |
@@ -72,4 +72,4 @@ Synthetic tests exercise known eligibility conflicts and structured document tem
 
 External search, optional embeddings, local generation, Gmail and payments require separate setup. No models, CVs, keys, databases or inbox contents ship with this repository. Real provider verification, final parity acceptance, manual accessibility review, a supervised student pilot and owner approval remain outstanding. Sandbox billing gates only a separate practice export. No live checkout is enabled.
 
-[Privacy draft](docs/PRIVACY.md) Â· [Terms draft](docs/TERMS.md) Â· [License notice](LICENSE)
+[Privacy draft](docs/PRIVACY.md) · [Terms draft](docs/TERMS.md) · [License notice](LICENSE)
