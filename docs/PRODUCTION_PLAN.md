@@ -8,10 +8,10 @@ Target one HTTPS origin serving Next and /api/v1 FastAPI with OpenAPI contracts,
 ## Ordered release gates
 Unchecked means no release approval. Record evidence and commit IDs as work lands.
 - [ ] 1 Security. Rotation, history scan, locks, audits, request validation, production policy, logs and probes. Risk of exposed historical provider credentials.
-- [ ] 2 Data. Alembic, full-text index, vector fallback, transactional two-user migration, checksums and restore. Risk of orphan history and stale sessions.
+- [x] 2 Data. Alembic, full-text index, vector fallback, transactional two-user migration, checksums and restore. Risk of orphan history and stale sessions.
 - [ ] 3 API. Typed contract, session and object isolation matrix. Risk of cross-user identifiers.
-- [ ] 4 Extraction. OCR and 30 labelled fixtures, confidence, manual confirmation and offline fallback. Risk of false academic dates.
-- [ ] 5 Ranking. 200 labelled pairs, conflict rate, precision and bucket accuracy, canonical identity and expiry.
+- [x] 4 Extraction. OCR and 30 labelled fixtures, confidence, manual confirmation and offline fallback. Risk of false academic dates.
+- [x] 5 Ranking. 200 labelled pairs, conflict rate, precision and bucket accuracy, canonical identity and expiry.
 - [ ] 6 Reliability. Durable leases, approved sources, retries, deduped alerts, restart and 72h simulation.
 - [ ] 7 UI. Parity, 360px and desktop Playwright, axe and manual AA review.
 - [ ] 8 Sandbox. INR checkout, verified events, cancellation, refund and access tests. No real keys.
@@ -26,7 +26,7 @@ Unchecked means no release approval. Record evidence and commit IDs as work land
 - [ ] Kit edit, review, version restore, DOCX and tracker
 - [ ] Consent, campus, pasted mail, EML, Gmail selection and revoke
 - [ ] Practice, coach, task progress and optional generation
-- [ ] Reauthenticated export, deletion and stale session denial
+- [x] Reauthenticated export, deletion and stale session denial
 - [ ] Operator sources, approvals and refresh
 
 Owner gates include provider rotation, live Google verification, student pilot, legal approval, billing activation, domain and hosting. Do not enable paid services.
@@ -59,3 +59,11 @@ UI d8474ce. Stripe test-only one-time practice JSON export. Existing workflows r
 
 ### 9 Delivery candidate
 Sandbox commit cafa0c4 passed GitHub pilot, frontend and postgres jobs. Local Locust 2.48.0 ran 2 synthetic users over 15 seconds, 46 requests with zero errors. p95 login 320 ms (6), registration 687 ms (2), matches 39 ms (20), openings 150 ms (16). This measures a tiny local catalogue. Docker unavailable on the Windows host. A workspace reset then invalidated Windows sandbox paths during additional tests. The new Flask deletion test needed a fresh CSRF token after registration. Corrected the fixture to visit privacy before posting. Use GitHub CI on a temporary validation branch to verify this candidate before promotion. Remaining requirements include enforced branch protection, hosted monitoring and staging verification.
+
+
+### 10 Package and release checks
+Delivery commit 44c2b0f passed all five jobs on the validation branch, including Compose startup, seeded catalogue, browser tests, PostgreSQL migration and restore, and the Gitleaks scan of 35 reachable commits. Local execution recovered. Moved matching, privacy and résumé heuristics into core with compatibility imports. Kept Flask workflows pending parity. Added privacy and terms templates, a reserved-rights notice pending owner licensing, deployment instructions, optional request-ID-only monitoring, and stricter CI formatting, coverage and lint gates.
+
+Local PostgreSQL 19 with OCR enabled ran 21 tests in 27.130s, OK, no skips. Coverage report measured core/matching.py 87%, core/privacy.py 98%, api/workspace.py 91% and api/billing.py 76%. These are module-level results. Python formatting checked 19 files. Mypy checked four files. TypeScript and ESLint completed. npm audit found zero vulnerabilities. The final revision must pass the same GitHub jobs before promotion.
+
+Outstanding engineering gates include native Next private screens, remaining private API parity including provider adapters, exhaustive route authorization and manual accessibility reviews, multi-worker crash/lag testing, full legacy input review, and hosted sandbox verification. No public enrollment. Branch checks must also be required in repository settings. Owners retain provider approvals, real student consent, legal review, hosting, domain and live billing.

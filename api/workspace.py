@@ -28,9 +28,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from applications import make_kit
 from integrations import parse_import
-from matching import rank_jobs, eligibility, requirement_evidence
-from privacy import OWNER_TABLES, CHILDREN
-from resume_profile import FIELDS
+from core.matching import rank_jobs, eligibility, requirement_evidence
+from core.privacy import OWNER_TABLES, CHILDREN
+from core.resume_profile import FIELDS
 from api.extraction import review, Review
 
 router = APIRouter(prefix="/api/v1")
@@ -154,7 +154,7 @@ def profile(uid=Depends(owner), db=Depends(database)):
     )
 
 
-@router.post("/me/resume",response_model=Review)
+@router.post("/me/resume", response_model=Review)
 def resume(
     request: Request,
     file: UploadFile,
@@ -670,4 +670,3 @@ def revoke(uid=Depends(owner), db=Depends(database)):
             (uid,),
         )
     return {"revoked": True}
-

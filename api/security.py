@@ -27,11 +27,29 @@ def audit(request_id, method, status):
     )
 
 
+def report_failure(request_id):
+    if os.getenv("SENTRY_DSN"):
+        import sentry_sdk
+
+        sentry_sdk.capture_message("API error " + request_id, level="error")
+
+
 def install(app):
     from fastapi import Request
     from fastapi.exceptions import RequestValidationError
     from starlette.responses import JSONResponse
 
+    if os.getenv("SENTRY_DSN"):
+        import sentry_sdk
+
+        sentry_sdk.init(
+            dsn=os.environ["SENTRY_DSN"],
+            default_integrations=False,
+            auto_enabling_integrations=False,
+            send_default_pii=False,
+            traces_sample_rate=0,
+            max_breadcrumbs=0,
+        )
     hosted = production(os.getenv("CAREER_SESSION_SECRET"))
     if hosted and not os.getenv("DATABASE_URL", "").startswith("postgresql+asyncpg://"):
         raise RuntimeError("Production requires PostgreSQL")
@@ -53,7 +71,14 @@ def install(app):
         ):
             response = JSONResponse({"detail": "Same-origin request required"}, 403)
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                response = JSONResponse(
+                    {"detail": "Internal error", "request_id": rid}, 500
+                )
+        if response.status_code >= 500:
+            report_failure(rid)
         response.headers.update(
             {
                 "X-Request-ID": rid,

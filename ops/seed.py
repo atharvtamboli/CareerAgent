@@ -1,4 +1,5 @@
 """Synthetic listings for an isolated development stack only."""
+
 import os
 import sqlite3
 from contextlib import closing

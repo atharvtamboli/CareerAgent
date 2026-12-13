@@ -27,6 +27,10 @@ services:
     command: ["sh","-ec","alembic upgrade head && if [ \"$$CAREER_ENV\" = development ]; then python -m ops.seed; fi"]
   api:
     <<: *python
+    environment:
+      <<: *env
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      CAREER_OPERATOR_IDS: ${CAREER_OPERATOR_IDS:-}
     depends_on:
       migrate: {condition: service_completed_successfully}
     ports: ["127.0.0.1:8000:8000"]

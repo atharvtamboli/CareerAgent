@@ -9,6 +9,7 @@ WORKDIR /srv
 RUN useradd -m -u 10001 career && mkdir /data && chown career /data
 COPY *.py alembic.ini ./
 COPY api api
+COPY core core
 COPY migrations migrations
 COPY worker worker
 COPY ops ops

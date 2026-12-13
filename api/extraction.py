@@ -3,7 +3,7 @@ import os
 import subprocess
 from pydantic import BaseModel, Field
 
-from resume_profile import suggestions
+from core.resume_profile import suggestions
 
 
 class Review(BaseModel):

@@ -31,3 +31,16 @@ class Policy(unittest.TestCase):
                 "access-control-allow-origin",
                 c.get("/healthz", headers={"Origin": "https://outside.test"}).headers,
             )
+
+    def test_failure(self):
+        app = create_api(Path("missing"))
+
+        @app.get("/failure")
+        def fail():
+            raise ValueError("private@example.test")
+
+        with TestClient(app) as c, patch("api.security.report_failure") as monitor:
+            result = c.get("/failure")
+            self.assertEqual(result.status_code, 500)
+            self.assertNotIn("private", result.text)
+            monitor.assert_called_once_with(result.headers["x-request-id"])

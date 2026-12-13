@@ -31,8 +31,13 @@ jobs:
       - run: pip install -r requirements-test.txt ruff==0.17.7 mypy==2.4.1
       - run: ruff check api worker ops tests --select E9,F63,F7,F82
       - run: mypy --ignore-missing-imports --follow-imports=skip api/security.py api/extraction.py worker/runner.py ops/seed.py
-      - run: python -m coverage run --source=matching,privacy,api.workspace,api.billing -m unittest discover -s tests -p '*.py'
+      - run: python -m coverage run --source=core.matching,core.privacy,api.workspace,api.billing -m unittest discover -s tests -p '*.py'
       - run: python -m coverage report -m
+      - run: |
+          for file in core/matching.py core/privacy.py api/workspace.py; do
+            python -m coverage report --fail-under=80 "$file"
+          done
+      - run: ruff format --check core worker api ops
       - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git --redact --log-opts=--all /repo
   stack:
     runs-on: ubuntu-latest
@@ -45,7 +50,7 @@ jobs:
       - working-directory: frontend
         run: |
           npm ci
-          npx --yes eslint@9 --no-config-lookup --rule 'no-debugger:error' next.config.mjs
+          npx eslint app lib next.config.mjs
           npx playwright install --with-deps chromium
       - run: docker compose up --build -d
       - run: |

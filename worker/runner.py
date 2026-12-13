@@ -8,7 +8,7 @@ from urllib.robotparser import RobotFileParser
 import httpx, psycopg
 from psycopg.rows import dict_row
 from career import SOURCES, fetch
-from matching import rank_jobs
+from core.matching import rank_jobs
 from phase4 import deadline_for
 
 

@@ -128,3 +128,19 @@ def exercise(t, c):
     from payment_checks import check
 
     check(t, c)
+
+    t.assertEqual(c.post("/api/v1/logout").status_code, 200)
+    c.cookies.clear()
+    c.cookies.set("career", bob)
+    t.assertEqual(c.get(p + "profile").status_code, 401)
+    c.cookies.clear()
+    creds = dict(email="bob@example.test", password=password)
+    t.assertEqual(
+        c.post(
+            "/api/v1/auth/login", json=dict(creds, password=password + "bad")
+        ).status_code,
+        401,
+    )
+    t.assertEqual(c.post("/api/v1/auth/login", json=creds).status_code, 200)
+    t.assertEqual(c.get(p + "profile").status_code, 200)
+    t.assertEqual(c.post("/api/v1/auth/register", json=creds).status_code, 409)

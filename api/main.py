@@ -1,4 +1,5 @@
 """Public catalogue API for the local pilot. Reads only the employer database."""
+
 import base64
 import binascii
 import json
@@ -37,8 +38,21 @@ def create_api(path: Path) -> FastAPI:
             from api.postgres import Catalogue
             from psycopg_pool import ConnectionPool
             from psycopg.rows import dict_row
-            app.state.pool=ConnectionPool(os.environ["DATABASE_URL"].replace("+asyncpg",""),min_size=1,max_size=5,kwargs={"row_factory":dict_row},open=True)
-            app.state.limits=ConnectionPool(os.environ["DATABASE_URL"].replace("+asyncpg",""),min_size=0,max_size=2,kwargs={"row_factory":dict_row},open=True)
+
+            app.state.pool = ConnectionPool(
+                os.environ["DATABASE_URL"].replace("+asyncpg", ""),
+                min_size=1,
+                max_size=5,
+                kwargs={"row_factory": dict_row},
+                open=True,
+            )
+            app.state.limits = ConnectionPool(
+                os.environ["DATABASE_URL"].replace("+asyncpg", ""),
+                min_size=0,
+                max_size=2,
+                kwargs={"row_factory": dict_row},
+                open=True,
+            )
             postgres = Catalogue(os.environ["DATABASE_URL"])
         try:
             yield
@@ -47,15 +61,18 @@ def create_api(path: Path) -> FastAPI:
                 app.state.limits.close()
                 app.state.pool.close()
                 await postgres.engine.dispose()
-                postgres=None
+                postgres = None
 
     app = FastAPI(title="CareerAgent catalogue", version="1.0", lifespan=lifespan)
 
     from api.security import install
+
     install(app)
     from api.workspace import router
+
     app.include_router(router)
     from api.billing import router as billing
+
     app.include_router(billing)
 
     @app.get("/healthz")
@@ -67,8 +84,15 @@ def create_api(path: Path) -> FastAPI:
     @app.get("/api/v1/health/ready")
     async def ready():
         def check_local():
-            with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=2)) as db:
-                db.execute("SELECT company,id,title,location,url FROM jobs WHERE active=1 LIMIT 1").fetchone()
+            with closing(
+                sqlite3.connect(
+                    path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2
+                )
+            ) as db:
+                db.execute(
+                    "SELECT company,id,title,location,url FROM jobs WHERE active=1 LIMIT 1"
+                ).fetchone()
+
         try:
             if postgres:
                 await postgres.rows("", "", "", 1)
@@ -76,44 +100,87 @@ def create_api(path: Path) -> FastAPI:
                 await run_in_threadpool(check_local)
         except (SQLAlchemyError, sqlite3.Error, OSError):
             raise HTTPException(503, "Employer catalogue temporarily unavailable")
-        return {"status":"ready"}
+        return {"status": "ready"}
 
     @app.get("/api/v1/openings", response_model=Page)
-    async def openings(q: str = Query("", max_length=160), cursor: str = Query("", max_length=4096),
-                 limit: int = Query(25, ge=1, le=100)):
+    async def openings(
+        q: str = Query("", max_length=160),
+        cursor: str = Query("", max_length=4096),
+        limit: int = Query(25, ge=1, le=100),
+    ):
         company, job_id = "", ""
         if cursor:
             try:
-                values = json.loads(base64.b64decode(cursor, altchars=b"-_", validate=True))
-                if not isinstance(values, list) or len(values) != 3 or not all(isinstance(v, str) for v in values) or values[0] != q:
+                values = json.loads(
+                    base64.b64decode(cursor, altchars=b"-_", validate=True)
+                )
+                if (
+                    not isinstance(values, list)
+                    or len(values) != 3
+                    or not all(isinstance(v, str) for v in values)
+                    or values[0] != q
+                ):
                     raise ValueError
                 _, company, job_id = values
             except (ValueError, TypeError, binascii.Error):
                 raise HTTPException(422, "Invalid search cursor")
+
         def local_rows():
-            with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
-                return db.execute("""SELECT company,id,title,location,url FROM jobs
+            with closing(
+                sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+            ) as db:
+                return db.execute(
+                    """SELECT company,id,title,location,url FROM jobs
                     WHERE active=1 AND (company,id)>(?,?) AND
                     (instr(lower(title),lower(?)) OR instr(lower(company),lower(?)) OR instr(lower(location),lower(?)))
-                    ORDER BY company,id LIMIT ?""", (company,job_id,q,q,q,limit+1)).fetchall()
+                    ORDER BY company,id LIMIT ?""",
+                    (company, job_id, q, q, q, limit + 1),
+                ).fetchall()
+
         try:
-            rows = await postgres.rows(q,company,job_id,limit+1) if postgres else await run_in_threadpool(local_rows)
+            rows = (
+                await postgres.rows(q, company, job_id, limit + 1)
+                if postgres
+                else await run_in_threadpool(local_rows)
+            )
         except (SQLAlchemyError, sqlite3.Error, OSError):
             raise HTTPException(503, "Employer catalogue temporarily unavailable")
         items = []
         for company, job_id, title, location, url in rows[:limit]:
             try:
                 parsed = urlsplit(url or "")
-                safe = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+                safe = (
+                    parsed.scheme == "https"
+                    and parsed.hostname
+                    and not parsed.username
+                    and not parsed.password
+                )
             except ValueError:
                 safe = False
-            items.append(Opening(company=company,id=job_id,title=title,location=location or "",employer_url=url if safe else None))
+            items.append(
+                Opening(
+                    company=company,
+                    id=job_id,
+                    title=title,
+                    location=location or "",
+                    employer_url=url if safe else None,
+                )
+            )
         token = None
         if len(rows) > limit:
-            token = base64.urlsafe_b64encode(json.dumps([q,items[-1].company,items[-1].id]).encode()).decode()
-        return Page(items=items,next_cursor=token)
+            token = base64.urlsafe_b64encode(
+                json.dumps([q, items[-1].company, items[-1].id]).encode()
+            ).decode()
+        return Page(items=items, next_cursor=token)
+
     return app
 
 
-app = create_api(Path(os.environ.get("CAREER_CATALOGUE_PATH", Path(__file__).resolve().parents[1] / "career.sqlite")))
-
+app = create_api(
+    Path(
+        os.environ.get(
+            "CAREER_CATALOGUE_PATH",
+            Path(__file__).resolve().parents[1] / "career.sqlite",
+        )
+    )
+)

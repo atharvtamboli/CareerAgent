@@ -160,4 +160,3 @@ if __name__ == "__main__":
             print(restore(db, args.files[0], args.dry_run))
         else:
             print(reconcile(db, legacy(args.files), args.dry_run))
-
