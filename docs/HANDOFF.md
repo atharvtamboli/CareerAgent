@@ -6,3 +6,4 @@
 - Local startup: consolidated the root environment example and documented the Compose command for all four processes. Flask is published on loopback port 5050.
 - Documentation: added feature parity and migration notes under docs/. Pixel restyling for tracker, agenda, coach, inbox, privacy, kit editor and sources is deferred.
 - Chrome Playwright: 32 tests passed in Production checks run 49166949506 against the Compose stack.
+- Live demo: Pages deployed the synthetic static export from main. The public HEAD request returned HTTP 200 in run 49167320661.
