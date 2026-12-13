@@ -1,6 +1,6 @@
 # Feature inventory and parity gates
 
-A = JobBloom d893b5c. B = CareerAgent 456f391. Each row is pending integrated verification. Actions describe the proposed merge. Paths are relative to the respective checkout.
+A = JobBloom d893b5c. B = CareerAgent 456f391. Actions record the merge decisions. The evidence checklist below distinguishes verified behavior from remaining work. Paths are relative to the respective checkout.
 
 | Feature | Repo | Files | Action | Reason |
 |---|---|---|---|---|
@@ -44,3 +44,4 @@ Run a synthetic resume through confirmation, matches, save, one alert across two
 - [ ] Verify every source adapter, cross-provider deduplication, freshness and feed approval. Only three live sources were exercised. Remote provider credentials, phone delivery, desktop OS delivery and OAuth callbacks were not tested.
 - [ ] Complete a manual accessibility review, test simultaneous notification claims and delivery failures, and review session handling for phone delivery. Skill confirmations affect the inventory. Re-ranking still uses the confirmed profile.
 - [ ] Complete a hosted pilot, legal review and deployment acceptance. No production release is claimed.
+
