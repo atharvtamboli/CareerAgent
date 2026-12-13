@@ -1,0 +1,17 @@
+# Integration decisions and limits
+
+The requester confirmed permission for JobBloom code and assets and authority for CareerAgent in this session. JobBloom had no license grant in the inspected tree. CareerAgent reserves rights. No general distribution grant is inferred. Preserve third-party notices.
+
+## Target architecture
+
+1. Keep one FastAPI process on 8000. Next on 3100 proxies same-origin /rest to /api/v1 using CAREER_API_ORIGIN. Reserve CAREER_PILOT_ORIGIN for internal Flask on 5050. Move /alerts out of Flask rewrites. Use one consistent hostname for cookies and callbacks.
+2. Keep the existing PostgreSQL studio contracts. SQLite pilot and PostgreSQL accounts currently have different identifiers, sessions and deletion scopes. Never link them by email. A SQLite private API adapter must be tested before switching pilot accounts. Roll back by restoring the previous web image and database backup.
+3. Target Python 3.11 and Node 22 as in CI. Use B pins for FastAPI 0.168.0, Uvicorn 0.56.0, HTTPX 0.29.0 and pypdf 7.3.0 over A 0.165.2, 0.55.0, 0.28.1 and 6.21.4. Keep Pydantic 2.14.4 and multipart 0.0.34. Use B Next 16.5.1, React 19.3.1, TS 5.9.3, ESLint 10 and Playwright 1.66 with A fonts and icons. Regenerate the lockfile and verify compatibility.
+4. Extract in RAM, save pending evidence only for consenting authenticated users, review and confirm through the profile API. Never rank unconfirmed facts. The existing bucket name is review. Render it separately as eligibility review. Show excluded conflicts separately. Split recommended roles by evidenced skill coverage into ready, short gaps and larger gaps. Skill gaps alone cannot exclude a role.
+5. Use one catalogue per storage mode. Directory inspection found 98 boards for 97 employers and 50 careers-only companies. Keep B identifiers for overlapping sources. Keep the hosted approval list explicit. Use actual publication dates only, never ingestion time.
+6. Use the existing alert key (owner, company, job_id, kind, marker) and atomically claim desktop delivery. Keep watchlist state on the account. Apply Alembic upgrade head before new clients. Downgrading to 0003_billing loses added preferences and delivery history. Export and back up first.
+7. The original companion already checks SHA-256 for both files at fdca373e57baea80aebeb22ed9ecb1439efde46e. Retain pinning only with an isolated environment, explicit opt-in, no inherited app secrets and no elevated scheduler. Do not enable unreviewed upstream execution.
+
+## Release gates
+
+See FEATURE_PARITY.md. A migration plan is not evidence of a completed migration. Baseline release_checks.py passed 11 tests before application changes on Windows Python 3.11.9.
