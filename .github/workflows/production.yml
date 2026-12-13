@@ -29,7 +29,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements-test.txt ruff==0.17.7 mypy==2.4.1
-      - run: ruff check api worker ops tests --select E9,F63,F7,F82
+      - run: ruff check . --select E9,F63,F7,F82
+
       - run: mypy --ignore-missing-imports --follow-imports=skip api/security.py api/extraction.py worker/runner.py ops/seed.py
       - run: python -m coverage run --source=core.matching,core.privacy,api.workspace,api.billing -m unittest discover -s tests -p '*.py'
       - run: python -m coverage report -m

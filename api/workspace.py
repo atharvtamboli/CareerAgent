@@ -55,16 +55,28 @@ def database(request: Request):
         yield db
 
 
-def throttle(request, kind):
-    key = digest(kind + ":" + request.client.host)
+def throttle(request, kind, identity=""):
+    """Bound attempts per client address and, when given, per target identity.
+
+    The address is whatever uvicorn reports. Behind a proxy set FORWARDED_ALLOW_IPS
+    to that proxy so the real client address is used; otherwise every caller shares
+    one bucket. The identity bucket keeps brute force bounded even then.
+    """
+    host = request.client.host if request.client else "unknown"
+    keys = [digest(kind + ":ip:" + host)]
+    if identity:
+        keys.append(digest(kind + ":id:" + identity))
     with request.app.state.limits.connection() as db:
         db.execute("DELETE FROM rate_limits WHERE expires<now()")
-        n = db.execute(
-            """INSERT INTO rate_limits VALUES(%s,1,now()+interval '1 minute')
-            ON CONFLICT(bucket) DO UPDATE SET attempts=rate_limits.attempts+1 RETURNING attempts""",
-            (key,),
-        ).fetchone()
-    if n["attempts"] > 15:
+        attempts = [
+            db.execute(
+                """INSERT INTO rate_limits VALUES(%s,1,now()+interval '1 minute')
+                ON CONFLICT(bucket) DO UPDATE SET attempts=rate_limits.attempts+1 RETURNING attempts""",
+                (key,),
+            ).fetchone()["attempts"]
+            for key in keys
+        ]
+    if max(attempts) > 15:
         raise HTTPException(429, "Try again in a minute")
 
 
@@ -95,8 +107,9 @@ def auth(
     response: Response,
     db=Depends(database),
 ):
-    throttle(request, "auth")
     email = body.email.casefold()
+    throttle(request, "auth", email)
+
     if action == "register":
         uid = identifier()
         if not db.execute(
@@ -476,7 +489,11 @@ def agenda(uid=Depends(owner), db=Depends(database)):
 def calendar(uid=Depends(owner), db=Depends(database)):
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CareerAgent//EN"]
     for event in agenda(uid, db):
-        day = date.fromisoformat(event["due"]).strftime("%Y%m%d")
+        try:
+            day = date.fromisoformat(event["due"] or "").strftime("%Y%m%d")
+        except ValueError:
+            continue
+
         title = (
             " ".join(event["title"].splitlines())
             .replace("\\", "\\\\")

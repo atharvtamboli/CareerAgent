@@ -1,5 +1,5 @@
 import unittest
-from matching import rank_jobs, canonical
+from core.matching import rank_jobs, canonical
 
 
 def dataset():

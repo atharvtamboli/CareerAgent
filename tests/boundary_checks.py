@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from matching import eligibility, needs_academic_review, rank_jobs
+from core.matching import eligibility, needs_academic_review, rank_jobs
 from profile_app import create_app
 
 

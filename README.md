@@ -25,9 +25,11 @@ Check [API readiness](http://127.0.0.1:8000/readyz) and [OpenAPI JSON](http://12
 
 | Component | Responsibility |
 | --- | --- |
-| frontend/ | Next.js search, matches, tracker, agenda and practice. Same-origin rewrites retain Flask workflows. |
+| frontend/ | Next.js search, matches, tracker, agenda and practice. Same-origin rewrites retain Flask workflows. proxy.ts sets a nonce-based CSP and security headers on Next pages. |
+
 | api/ | FastAPI public catalogue and separate PostgreSQL student API, sessions, profile review, evidence, drafts, export, privacy and sandbox billing. |
-| core/ | Deterministic eligibility, ranking, résumé suggestions and pilot privacy. Root compatibility imports preserve local clients. |
+| core/ | Deterministic eligibility, ranking, résumé suggestions and pilot privacy. Import from core directly; the root shims were removed. |
+
 | worker/ | PostgreSQL source leases, retries, expiry and deduplicated match and saved-role deadline notifications. Fetches are disabled until approved. |
 | migrations/ | Alembic catalogue, private records, operations and sandbox orders. |
 | profile_app.py and templates/ | Reference Flask experience, including Google and selected Gmail workflows. |

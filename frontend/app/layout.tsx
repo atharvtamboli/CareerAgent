@@ -11,7 +11,10 @@ const serif = localFont({
   src: "../../static/fonts/instrument-serif.woff2",
   variable: "--serif",
 });
+// Every page renders per request so proxy.ts can issue a fresh script nonce.
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
+
   title: "Opportunities | CareerAgent",
   description: "Find student opportunities on employer career boards.",
 };

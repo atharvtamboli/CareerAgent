@@ -7,7 +7,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from docx import Document
 from flask import abort, g, redirect, render_template, request, session, url_for, send_file
-from matching import eligibility
+from core.matching import eligibility
 from job_description import description_points, highlights
 
 STATES = ("Preparing", "Applied", "Assessment", "Interview", "Offer", "Rejected", "Withdrawn")

@@ -13,7 +13,7 @@ def job_hash(job):
 
 
 def model_revision():
-    from matching import model_path
+    from core.matching import model_path
     path = model_path()
     if not path:
         return None
@@ -33,7 +33,7 @@ def passage(job):
 
 
 def index_vectors(database):
-    from matching import semantic_model
+    from core.matching import semantic_model
     from career import initialize
     revision = model_revision()
     if not revision:
@@ -63,7 +63,7 @@ def index_vectors(database):
 
 @lru_cache(maxsize=64)
 def query_vector(owner, revision, text):
-    from matching import semantic_model
+    from core.matching import semantic_model
     return semantic_model().encode(text,normalize_embeddings=True,show_progress_bar=False)
 
 
@@ -73,7 +73,7 @@ def profile_text(fields):
 
 def index_profiles(database):
     """Persist only the current confirmed profile vector in the private database."""
-    from matching import semantic_model
+    from core.matching import semantic_model
     import json
     revision = model_revision()
     if not revision:
@@ -142,7 +142,7 @@ def cached_scores(database, rows, fields, owner, profile_path=None):
 
 
 def lexical_scores(database, fields):
-    from matching import tokens
+    from core.matching import tokens
     terms = sorted(tokens(fields.get("roles","")+" "+fields.get("skills","")) -
                    {"intern","internship","engineer","and","the"})[:40]
     if not terms:

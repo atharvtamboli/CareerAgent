@@ -20,7 +20,7 @@ from flask import Flask, abort, g, redirect, render_template, request, session, 
 from pypdf import PdfReader
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, repair_spacing, suggestions
+from core.resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, repair_spacing, suggestions
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 2 * 1024 * 1024
@@ -179,7 +179,9 @@ def create_app(database=None, secret=None, jobs_database=None):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+
         if hosted:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
@@ -253,7 +255,7 @@ def create_app(database=None, secret=None, jobs_database=None):
             health = jobs.execute("SELECT * FROM health ORDER BY company").fetchall()
             counts = dict(jobs.execute("SELECT company, count(*) FROM jobs WHERE active=1 GROUP BY company").fetchall())
             stale = stale_sources(jobs)
-        from matching import rank_jobs, eligibility, needs_academic_review
+        from core.matching import rank_jobs, eligibility, needs_academic_review
         feedback = feedback_for(g.db, session.get("owner"))
         has_profile = any(fields.get(key) for key in ("year", "roles", "skills", "locations", "study_year", "college_tier", "college", "degree", "projects"))
         cutoff = datetime.now(PILOT_TZ).date()
@@ -280,7 +282,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         total_pages = max(1, (len(results) + 24) // 25)
         page = min(total_pages, max(1, request.args.get("page", 1, type=int)))
         if private_api:
-            from matching import requirement_evidence
+            from core.matching import requirement_evidence
             items = []
             for job, skills, _ in results[(page-1)*25:page*25]:
                 conflicts, notes = eligibility(job, fields)
@@ -301,7 +303,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     @app.get("/job/<company>/<job_id>")
     def job_detail(company,job_id):
         from career import initialize
-        from matching import eligibility, needs_academic_review, requirement_evidence
+        from core.matching import eligibility, needs_academic_review, requirement_evidence
         from phase4 import deadline_details
         with closing(sqlite3.connect(jobpath)) as jobs:
             initialize(jobs)
@@ -315,7 +317,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         profile=g.db.execute("SELECT fields,confirmed FROM profiles WHERE owner=?",(session.get("owner"),)).fetchone()
         fields=json.loads(profile["fields"]) if profile and profile["confirmed"] else {}
         conflicts,notes=eligibility(job,fields)
-        from resume_profile import TECH
+        from core.resume_profile import TECH
         from job_description import description_points
         points=description_points(job["description"])
         profile_evidence=" ".join(fields.get(key,"") for key in ("skills","projects","experience"))
@@ -512,7 +514,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     register_calendar(app)
     from google_login import register_google
     register_google(app)
-    from privacy import register_privacy
+    from core.privacy import register_privacy
     register_privacy(app)
     return app
 

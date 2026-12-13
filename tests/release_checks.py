@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from api.main import create_api
 from profile_app import create_app
 from release_limits import reserve_search
-from resume_profile import repair_spacing
+from core.resume_profile import repair_spacing
 
 
 class ReleaseTests(unittest.TestCase):
@@ -132,7 +132,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(any(r["state"]=="conflict" for r in excluded[0]["requirements"]))
             self.assertEqual(app.test_client().get("/api/v1/me/matches?owner=1").status_code,401)
     def test_employer_graduation_month_boundaries(self):
-        from matching import eligibility, needs_academic_review
+        from core.matching import eligibility, needs_academic_review
         for criterion, month, expected in [
             ("after June 2028","5","excluded"), ("after June 2028","7","met"),
             ("between May 2028 and August 2028","4","excluded"),

@@ -2,8 +2,10 @@ x-python: &python
   build:
     context: .
     target: api
+  security_opt: [no-new-privileges:true]
   environment: &env
     DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:-localdemo}@db/career
+
     CAREER_ENV: ${CAREER_ENV:-development}
     CAREER_SESSION_SECRET: ${CAREER_SESSION_SECRET:-}
 services:
@@ -57,6 +59,10 @@ services:
     volumes: [pilot:/data]
   web:
     build: {context: ., dockerfile: frontend/Dockerfile}
+    security_opt: [no-new-privileges:true]
+    environment:
+      CAREER_ENV: ${CAREER_ENV:-development}
+
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       api: {condition: service_healthy}

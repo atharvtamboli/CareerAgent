@@ -7,8 +7,8 @@ from datetime import date, timedelta
 from contextlib import closing
 from flask import abort, g, redirect, render_template, request, session, url_for
 from job_description import description_points, highlights
-from matching import eligibility
-from resume_profile import TECH
+from core.matching import eligibility
+from core.resume_profile import TECH
 from learning_resources import RESOURCES
 from ai_gateway import enabled as ai_enabled, coach_response
 

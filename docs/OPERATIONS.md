@@ -18,6 +18,10 @@
 | TAVILY_API_KEY, BRAVE_SEARCH_API_KEY | Leave empty to disable external search. |
 | CAREER_PUBLIC_ORIGIN, STRIPE_TEST_KEY, STRIPE_TEST_WEBHOOK, CAREER_TEST_INR_PAISE | Optional test checkout origin, test secrets and integer price. Never set live credentials. |
 | SENTRY_DSN | Optional API error events with request ID only. Leave unset pending privacy approval. |
+| FORWARDED_ALLOW_IPS | Read by uvicorn. Set to the reverse proxy address so API rate limits see real client addresses. Leave unset when the API is reached directly. |
+| GMAIL_REDIRECT | Reference pilot Gmail callback. Production requires an HTTPS value registered with the Gmail client. |
+| PILOT_DATA | Writable directory for the reference pilot's SQLite stores and search cache. Compose mounts /data. |
+
 
 For the new workspace, configure CAREER_GOOGLE_LOGIN_CALLBACK and CAREER_GMAIL_CALLBACK with the public HTTPS origin and paths /rest/connections/google/callback and /rest/connections/gmail/callback. Register each redirect with its respective client. The public /rest prefix maps to /api/v1 internally. Link Google while signed in with a password first. Return to /studio/profile after the JSON success response. Mail tokens are temporary, single-process and never included in database backups. Allow each message separately, review its content and supply the original listing URL before import. The sandbox webhook path is /rest/billing/webhook. Verify delivery, refund and cancellation with test credentials before evaluating any pricing.
 

@@ -12,7 +12,8 @@ from flask import abort, g, redirect, render_template, request, session, url_for
 from integrations import parse_import
 
 SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
-REDIRECT = 'http://127.0.0.1:5050/gmail/callback'
+REDIRECT = os.environ.get('GMAIL_REDIRECT') or 'http://127.0.0.1:5050/gmail/callback'
+
 TOKENS = {}
 
 
@@ -54,7 +55,11 @@ def fetch(url, data=None, token=None, limit=4_000_000):
 
 
 def register_gmail(app):
+    if configured() and os.environ.get('CAREER_ENV') == 'production' and not REDIRECT.startswith('https://'):
+        raise RuntimeError('Set GMAIL_REDIRECT to the HTTPS callback registered with Google')
+
     def consent():
+
         if not session.get('owner') or not g.db.execute('SELECT 1 FROM import_consent WHERE owner=?',(session['owner'],)).fetchone():
             abort(403)
 

@@ -1,32 +1,27 @@
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+.coverage
+.ruff_cache/
+.mypy_cache/
+
+# Local data, models and secrets never belong in Git
 *.sqlite
 *.sqlite-*
-.env
+*.snapshot
 models/
-.venv/
-archive/
+.env
+.env.*
+!.env.example
 client_secret*.json
 credentials*.json
 token*.json
-test_*.py
-browser_smoke.py
-evaluate_matching.py
-audit_search.py
-docs/FINAL_ARCHITECTURE.md
-docs/ENGINEERING_BACKLOG.md
-docs/CRITICAL_MILESTONES.md
-docs/ARCHITECTURE.md
-docs/career-agent-architecture.svg
 
+# Frontend
 node_modules/
 .next/
-.env.local
-!.env.example
-
 next-env.d.ts
 *.tsbuildinfo
-.coverage
 playwright-report/
 test-results/
-*.snapshot

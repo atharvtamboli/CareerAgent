@@ -11,7 +11,7 @@ from email.parser import BytesParser
 from urllib.parse import urlsplit
 
 from flask import abort, g, redirect, render_template, request, session, url_for
-from matching import eligibility
+from core.matching import eligibility
 from phase4 import deadline_for, PILOT_TZ
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from flask import abort, g, redirect, render_template, request, session, url_for
 
 from career import initialize, refresh, has_pending, stale_sources
-from matching import rank_jobs
+from core.matching import rank_jobs
 
 ROOT = Path(__file__).resolve().parent
 PILOT_TZ = timezone(timedelta(hours=5, minutes=30))
