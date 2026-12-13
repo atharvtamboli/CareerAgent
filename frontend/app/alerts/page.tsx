@@ -101,7 +101,7 @@ export default function Alerts() {
     <Link href="/">← JobBloom home</Link>
     <h1>Job alerts</h1>
     <details className="my-3"><summary>Phone and background alerts</summary>
-      <p>In-app alerts run in the worker. Desktop checks require this tab to stay open. Phone delivery is disabled pending companion review.</p>
+      <p>In-app alerts run in the worker. Desktop checks require this tab to stay open. For optional phone alerts, see the local companion setup in the README. Desktop and phone share one notification per match.</p>
     </details>
     {prefs && <section className="sheet grid gap-3 my-4">
       <fieldset><legend>Company watchlist</legend>
@@ -160,3 +160,4 @@ export default function Alerts() {
     {jobs.length > limit && <button className="action" onClick={() => setLimit(limit+25)}>Show more</button>}
   </main>;
 }
+
