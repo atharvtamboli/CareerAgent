@@ -20,10 +20,10 @@ Unchecked means no release approval. Record evidence and commit IDs as work land
 
 ## Parity checklist before retirement
 - [ ] Password and Google identity, logout and session invalidation
-- [ ] Upload, edit, confirm, evidence and history
+- [x] Upload, edit, confirm, evidence and history
 - [ ] Search, filters, eligibility reasons, detail, discovery and employer link
 - [ ] Save, dismiss, digest, alerts, reminders, calendar and ICS
-- [ ] Kit edit, review, version restore, DOCX and tracker
+- [x] Kit edit, review, version restore, DOCX and tracker
 - [ ] Consent, campus, pasted mail, EML, Gmail selection and revoke
 - [ ] Practice, coach, task progress and optional generation
 - [x] Reauthenticated export, deletion and stale session denial
@@ -70,3 +70,9 @@ Outstanding engineering gates include native Next private screens, remaining pri
 
 ### Provider and lifecycle follow-up
 c722418 passed all five GitHub jobs and was promoted. Added version restoration as an unreviewed draft, owner-specific profile history and alert reads, and permission-checked scheduling. New provider endpoints under /api/v1/connections use separate PKCE flows. Link a matching verified Google identity while signed in with a password first. Gmail requires explicit connect, search and preview consent. Confirm a preview separately via /me/imports. Temporary grants expire in memory and require single-instance routing. The owner must register CAREER_GOOGLE_LOGIN_CALLBACK and CAREER_GMAIL_CALLBACK ending in /api/v1/connections/google/callback and /api/v1/connections/gmail/callback respectively. Identity and selected mail tests use mocked provider responses only. The local suite passed 21 tests in 25.191s. Matching 87%, privacy 98%, workspace 90%. New API adapters do not yet replace the reference user interface.
+
+
+### PostgreSQL interface acceptance
+Provider commit dce5fc5 passed the five CI jobs. New workspace at /studio/account uses /rest mapped to FastAPI /api/v1. The original private UI remains available for comparison. Native pages cover accounts, manual profile confirmation, evidence, role search, job detail, saved roles, drafts, versions, follow-up, agenda, tasks, alerts, imports, privacy, sources and test billing. The first employer-detail lookup failed for punctuation in a synthetic employer name. Changed the lookup to query parameters. Local tests then passed 21/21 in 29.599s with OCR and native PostgreSQL. The four Playwright cases passed in 2.4 minutes, both original and PostgreSQL journeys at 1360 and 360px. The PostgreSQL path covered registration, upload, confirmation, match, job detail, preparation, review, DOCX download and deletion. Tested axe tags on the kit editor in addition to the three reference views. Final display labels and timestamps passed tsc and ESLint and require the same CI rerun.
+
+Remaining release risks supersede earlier partial status notes. Do not retire Flask or SQLite until discovery, all advanced filters, notification preferences, inbox review, provider and operator parity pass written acceptance. The evidence above does not establish exhaustive object isolation, WCAG conformance, live provider behavior, multi-replica recovery or representative student accuracy. Keep public production closed pending these checks.

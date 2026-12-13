@@ -18,6 +18,9 @@ def exercise(t, c):
     t.assertEqual(c.get(p + "profile").status_code, 401)
     token = register("alice")
     t.assertEqual(
+        c.get(p + "job", params={"company": "A", "jid": "2"}).status_code, 200
+    )
+    t.assertEqual(
         c.post(
             p + "resume",
             files={"file": ("cv.txt", b"Skills\nPython")},

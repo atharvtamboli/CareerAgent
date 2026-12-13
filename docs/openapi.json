@@ -206,6 +206,52 @@
         }
       }
     },
+    "/api/v1/me/job": {
+      "get": {
+        "summary": "Detail",
+        "operationId": "detail_api_v1_me_job_get",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company"
+            }
+          },
+          {
+            "name": "jid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Jid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/matches": {
       "get": {
         "summary": "Matches",
@@ -950,6 +996,22 @@
       "get": {
         "summary": "Export",
         "operationId": "export_api_v1_billing_practice_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/orders": {
+      "get": {
+        "summary": "Orders",
+        "operationId": "orders_api_v1_billing_orders_get",
         "responses": {
           "200": {
             "description": "Successful Response",

@@ -45,8 +45,8 @@ def checkout(uid=Depends(owner), db=Depends(database)):
         "checkout/sessions",
         {
             "mode": "payment",
-            "success_url": origin + "/practice",
-            "cancel_url": origin + "/practice",
+            "success_url": origin + "/studio/billing",
+            "cancel_url": origin + "/studio/billing",
             "line_items[0][price_data][currency]": "inr",
             "line_items[0][price_data][unit_amount]": str(amount),
             "line_items[0][price_data][product_data][name]": "Practice export test pass",
@@ -182,3 +182,10 @@ def export(uid=Depends(owner), db=Depends(database)):
         plans(uid, db),
         headers={"Content-Disposition": "attachment; filename=practice.json"},
     )
+
+
+@router.get("/orders")
+def orders(uid=Depends(owner), db=Depends(database)):
+    return db.execute(
+        "SELECT id,amount,state FROM purchases WHERE owner=%s ORDER BY id", (uid,)
+    ).fetchall()

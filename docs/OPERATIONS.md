@@ -19,6 +19,8 @@
 | CAREER_PUBLIC_ORIGIN, STRIPE_TEST_KEY, STRIPE_TEST_WEBHOOK, CAREER_TEST_INR_PAISE | Optional test checkout origin, test secrets and integer price. Never set live credentials. |
 | SENTRY_DSN | Optional API error events with request ID only. Leave unset pending privacy approval. |
 
+For the new workspace, configure CAREER_GOOGLE_LOGIN_CALLBACK and CAREER_GMAIL_CALLBACK with the public HTTPS origin and paths /rest/connections/google/callback and /rest/connections/gmail/callback. Register each redirect with its respective client. The public /rest prefix maps to /api/v1 internally. Link Google while signed in with a password first. Return to /studio/profile after the JSON success response. Mail tokens are temporary, single-process and never included in database backups. Allow each message separately, review its content and supply the original listing URL before import. The sandbox webhook path is /rest/billing/webhook. Verify delivery, refund and cancellation with test credentials before evaluating any pricing.
+
 Inject optional values into the required service only. Do not mount a global secret file in the frontend. Disable raw access logging and limit total request bodies to 2162688 bytes at ingress. Protect the database network. Do not publish the pilot, worker or database directly.
 
 ## Staging on Render or an equivalent container host

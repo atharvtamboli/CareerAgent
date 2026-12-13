@@ -256,6 +256,7 @@ def job(db, company, jid):
     return row
 
 
+@router.get("/me/job")
 @router.get("/me/jobs/{company}/{jid}")
 def detail(company: str, jid: str, uid=Depends(owner), db=Depends(database)):
     row = job(db, company, jid)
@@ -426,8 +427,13 @@ def tracker(uid=Depends(owner), db=Depends(database)):
 
 @router.get("/me/applications/{aid}")
 def versions(aid: int, uid=Depends(owner), db=Depends(database)):
+    application = owned(db, uid, aid)
+    followup = db.execute(
+        "SELECT due FROM application_followups WHERE application=%s", (aid,)
+    ).fetchone()
+    application["due"] = followup["due"] if followup else ""
     return dict(
-        application=owned(db, uid, aid),
+        application=application,
         versions=db.execute(
             "SELECT * FROM application_versions WHERE application=%s ORDER BY created DESC",
             (aid,),
