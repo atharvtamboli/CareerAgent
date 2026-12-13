@@ -45,6 +45,7 @@ from contextlib import closing
 from pathlib import Path
 import psycopg
 from psycopg import sql
+from psycopg.types.json import Jsonb
 from psycopg.rows import dict_row
 
 
@@ -100,6 +101,14 @@ def reconcile(db, data, rollback=False):
             if table not in data:
                 continue
             rows = data[table]
+            for record in rows:
+                if table == "catalogue_jobs":
+                    record.setdefault("posted_at", None)
+                elif table == "alert_preferences":
+                    record.setdefault("journey", {})
+                    record.setdefault("progress", {})
+                elif table == "career_alerts":
+                    record.setdefault("desktop_claimed", False)
             expected = checksum(rows)
             if rows:
                 columns = sorted(rows[0])
@@ -111,7 +120,16 @@ def reconcile(db, data, rollback=False):
                     sql.SQL(",").join(sql.Placeholder() for _ in columns),
                 )
                 with db.cursor() as cur:
-                    cur.executemany(stmt, [[r[c] for c in columns] for r in rows])
+                    cur.executemany(
+                        stmt,
+                        [
+                            [
+                                Jsonb(r[c]) if isinstance(r[c], dict) else r[c]
+                                for c in columns
+                            ]
+                            for r in rows
+                        ],
+                    )
             result[table] = checksum(read(db, table))
             if result[table] != expected:
                 raise ValueError("Count or checksum mismatch for " + table)

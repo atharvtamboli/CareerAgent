@@ -47,6 +47,28 @@ def exercise(t, c):
     )
     t.assertEqual(r.status_code, 200, r.text)
     t.assertFalse(c.get(p + "matches").json()["confirmed"])
+    from extraction_checks import fixture
+
+    raw = fixture(20)[1]
+    pdf = c.post(
+        "/api/v1/resumes/review",
+        headers={"X-Resume-Consent": "1"},
+        files={"file": ("cv.pdf", raw, "application/pdf")},
+    )
+    t.assertEqual(pdf.status_code, 200, pdf.text)
+    t.assertIn("Python", pdf.json()["fields"]["skills"])
+    t.assertEqual(
+        c.put(
+            p + "watch", json={"role": "Engineer", "auto": True, "days": "all"}
+        ).status_code,
+        200,
+    )
+    t.assertEqual(
+        c.put(
+            p + "progress", json={"done": ["one"], "answers": {"Git": "known"}}
+        ).status_code,
+        200,
+    )
     secret = "Alice-private"
     t.assertEqual(
         c.put(
@@ -64,6 +86,27 @@ def exercise(t, c):
         ).status_code,
         200,
     )
+    from worker.runner import tick
+    from career import Posting
+
+    c.put(p + "preferences", json=dict(matches=True, deadlines=True))
+    with c.app.state.pool.connection() as db:
+        tick(
+            db,
+            {"JourneyTest"},
+            pull=lambda company: {
+                "101": Posting(
+                    "Software Engineer",
+                    "India",
+                    "https://example.org/test",
+                    "Go software engineer",
+                    {},
+                )
+            },
+        )
+    t.assertTrue(any(a["company"] == "JourneyTest" for a in c.get(p + "alerts").json()))
+    t.assertEqual(c.post(p + "watch/claim").json()["count"], 1)
+    t.assertEqual(c.post(p + "watch/claim").json()["count"], 0)
     t.assertIn("20270103", c.get(p + "calendar.ics").text)
     r = c.post(p + "applications", json=role)
     t.assertEqual(r.status_code, 200, r.text)
@@ -99,8 +142,14 @@ def exercise(t, c):
         c.post(p + "practice", json=dict(**role, due="2027-03-01")).status_code, 200
     )
     task = c.get(p + "learning-plans").json()[0]["id"]
+    journey = c.get(p + "journey")
+    t.assertEqual(journey.status_code, 200, journey.text)
+    t.assertEqual(journey.json()["progress"]["done"], ["one"])
+    t.assertIn('["A","2"]', journey.json()["saved"])
     c.cookies.clear()
+    t.assertEqual(c.get(p + "journey").status_code, 401)
     bob = register("bob")
+    t.assertEqual(c.get(p + "watch").json(), {})
     t.assertTrue(c.get(p + "preferences").json()["matches"])
     t.assertEqual(c.delete(p + "imports").status_code, 200)
     t.assertEqual(c.get("/api/v1/billing/orders").json(), [])

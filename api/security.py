@@ -57,7 +57,10 @@ class BodyLimit:
         self.limit = limit
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
+        if scope["type"] != "http" or scope.get("path") in {
+            "/api/v1/resumes/extract",
+            "/api/v1/resumes/review",
+        }:  # bounded streaming parser
             return await self.app(scope, receive, send)
         from starlette.exceptions import HTTPException
         from starlette.responses import JSONResponse

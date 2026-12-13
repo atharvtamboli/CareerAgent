@@ -1,0 +1,444 @@
+{
+  "Accenture": [
+    "https://accenture.wd103.myworkdayjobs.com/AccentureCareers"
+  ],
+  "Adobe": [
+    "https://adobe.wd5.myworkdayjobs.com/external_experienced"
+  ],
+  "Agoda": [
+    "https://job-boards.greenhouse.io/agoda"
+  ],
+  "Airbnb": [
+    "https://job-boards.greenhouse.io/airbnb"
+  ],
+  "Akamai": [
+    "https://www.akamai.com/careers"
+  ],
+  "Amazon": [
+    "https://www.amazon.jobs"
+  ],
+  "American Express": [
+    "https://aexp.eightfold.ai/careers"
+  ],
+  "Analog Devices": [
+    "https://analogdevices.wd1.myworkdayjobs.com/External"
+  ],
+  "Anthropic": [
+    "https://job-boards.greenhouse.io/anthropic"
+  ],
+  "Apple": [
+    "https://jobs.apple.com/en-in/search"
+  ],
+  "Applied Materials": [
+    "https://amat.wd1.myworkdayjobs.com/External"
+  ],
+  "Arcesium": [
+    "https://job-boards.greenhouse.io/arcesiumllc"
+  ],
+  "Atlan": [
+    "https://jobs.ashbyhq.com/atlan"
+  ],
+  "Atlassian": [
+    "https://www.atlassian.com/company/careers/all-jobs"
+  ],
+  "Autodesk": [
+    "https://www.autodesk.com/careers"
+  ],
+  "Barclays": [
+    "https://barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays"
+  ],
+  "BlackRock": [
+    "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional"
+  ],
+  "Booking.com": [
+    "https://jobs.booking.com"
+  ],
+  "Broadcom": [
+    "https://broadcom.wd1.myworkdayjobs.com/External_Career"
+  ],
+  "BrowserStack": [
+    "https://browserstack.wd3.myworkdayjobs.com/External"
+  ],
+  "CRED": [
+    "https://jobs.lever.co/cred"
+  ],
+  "Cadence": [
+    "https://cadence.wd1.myworkdayjobs.com/External_Careers"
+  ],
+  "Chargebee": [
+    "https://jobs.chargebee.com/"
+  ],
+  "Ciena": [
+    "https://ciena.wd5.myworkdayjobs.com/Careers"
+  ],
+  "Cisco": [
+    "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers"
+  ],
+  "CleverTap": [
+    "https://clevertap.darwinbox.in/ms/candidate/careers/"
+  ],
+  "Cloudflare": [
+    "https://job-boards.greenhouse.io/cloudflare"
+  ],
+  "Cognizant": [
+    "https://careers.cognizant.com"
+  ],
+  "Coinbase": [
+    "https://job-boards.greenhouse.io/coinbase"
+  ],
+  "Comcast": [
+    "https://jobs.comcast.com"
+  ],
+  "CrowdStrike": [
+    "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers"
+  ],
+  "D. E. Shaw": [
+    "https://www.deshawindia.com/careers"
+  ],
+  "Databricks": [
+    "https://job-boards.greenhouse.io/databricks"
+  ],
+  "Datadog": [
+    "https://job-boards.greenhouse.io/datadog"
+  ],
+  "Dell": [
+    "https://jobs.dell.com"
+  ],
+  "Discord": [
+    "https://job-boards.greenhouse.io/discord"
+  ],
+  "DoorDash": [
+    "https://job-boards.greenhouse.io/doordashindia"
+  ],
+  "Druva": [
+    "https://job-boards.greenhouse.io/druva"
+  ],
+  "Elastic": [
+    "https://job-boards.greenhouse.io/elastic"
+  ],
+  "Electronic Arts": [
+    "https://jobs.ea.com"
+  ],
+  "Equifax": [
+    "https://careers.equifax.com"
+  ],
+  "Expedia": [
+    "https://expedia.wd108.myworkdayjobs.com/search"
+  ],
+  "F5": [
+    "https://ffive.wd5.myworkdayjobs.com/f5jobs"
+  ],
+  "Fi Money": [
+    "https://jobs.lever.co/epifi"
+  ],
+  "Fidelity International": [
+    "https://fil.wd3.myworkdayjobs.com/001"
+  ],
+  "Fidelity Investments": [
+    "https://fmr.wd1.myworkdayjobs.com/FidelityCareers"
+  ],
+  "Figma": [
+    "https://job-boards.greenhouse.io/figma"
+  ],
+  "Flipkart": [
+    "https://www.flipkartcareers.com"
+  ],
+  "Freshworks": [
+    "https://jobs.smartrecruiters.com/freshworks"
+  ],
+  "GE HealthCare": [
+    "https://gehc.wd5.myworkdayjobs.com/GEHC_ExternalSite"
+  ],
+  "GitLab": [
+    "https://job-boards.greenhouse.io/gitlab"
+  ],
+  "Glean": [
+    "https://job-boards.greenhouse.io/gleanwork"
+  ],
+  "Goldman Sachs": [
+    "https://higher.gs.com"
+  ],
+  "Google": [
+    "https://www.google.com/about/careers/applications/"
+  ],
+  "Grab": [
+    "https://jobs.smartrecruiters.com/grab"
+  ],
+  "Groww": [
+    "https://job-boards.greenhouse.io/groww"
+  ],
+  "HCLTech": [
+    "https://www.hcltech.com/careers"
+  ],
+  "HP": [
+    "https://hp.wd5.myworkdayjobs.com/ExternalCareerSite"
+  ],
+  "Harness": [
+    "https://job-boards.greenhouse.io/harnessinc"
+  ],
+  "Hewlett Packard Enterprise": [
+    "https://hpe.wd5.myworkdayjobs.com/Jobsathpe"
+  ],
+  "HighRadius": [
+    "https://job-boards.greenhouse.io/highradius"
+  ],
+  "IBM": [
+    "https://www.ibm.com/careers/search"
+  ],
+  "InMobi": [
+    "https://job-boards.greenhouse.io/inmobi"
+  ],
+  "Infosys": [
+    "https://career.infosys.com"
+  ],
+  "Innovaccer": [
+    "https://apply.workable.com/innovaccer-analytics/"
+  ],
+  "Instacart": [
+    "https://job-boards.greenhouse.io/instacart"
+  ],
+  "Intel": [
+    "https://intel.wd1.myworkdayjobs.com/External"
+  ],
+  "Intuit": [
+    "https://jobs.intuit.com"
+  ],
+  "JPMorgan Chase": [
+    "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001"
+  ],
+  "Juspay": [
+    "https://juspay.io/careers"
+  ],
+  "KLA": [
+    "https://kla.wd1.myworkdayjobs.com/Search"
+  ],
+  "LSEG": [
+    "https://lseg.wd3.myworkdayjobs.com/Careers",
+    "https://lseg.wd3.myworkdayjobs.com/Graduate_Careers"
+  ],
+  "Lenskart": [
+    "https://lenskartcareers.recruitee.com"
+  ],
+  "Lowe's": [
+    "https://talent.lowes.com/in/en"
+  ],
+  "Marvell": [
+    "https://marvell.wd1.myworkdayjobs.com/MarvellCareers"
+  ],
+  "Mastercard": [
+    "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers"
+  ],
+  "Meesho": [
+    "https://jobs.lever.co/meesho"
+  ],
+  "Meta": [
+    "https://www.metacareers.com/jobs"
+  ],
+  "Micron": [
+    "https://micron.wd1.myworkdayjobs.com/External"
+  ],
+  "Microsoft": [
+    "https://careers.microsoft.com"
+  ],
+  "Mindtickle": [
+    "https://jobs.lever.co/mindtickle"
+  ],
+  "MoEngage": [
+    "https://moengage.hire.trakstar.com/"
+  ],
+  "MongoDB": [
+    "https://job-boards.greenhouse.io/mongodb"
+  ],
+  "Morgan Stanley": [
+    "https://ms.wd5.myworkdayjobs.com/External"
+  ],
+  "Myntra": [
+    "https://jobs.myntra.com/"
+  ],
+  "NVIDIA": [
+    "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"
+  ],
+  "NXP": [
+    "https://www.nxp.com/careers"
+  ],
+  "Navi": [
+    "https://navi.com/careers"
+  ],
+  "NetApp": [
+    "https://careers.netapp.com"
+  ],
+  "Notion": [
+    "https://jobs.ashbyhq.com/notion"
+  ],
+  "Nutanix": [
+    "https://jobs.jobvite.com/nutanix/jobs"
+  ],
+  "Nykaa": [
+    "https://careers.nykaa.com/"
+  ],
+  "Okta": [
+    "https://job-boards.greenhouse.io/okta"
+  ],
+  "Ola": [
+    "https://www.olacabs.com/careers"
+  ],
+  "OpenAI": [
+    "https://jobs.ashbyhq.com/openai"
+  ],
+  "Oracle": [
+    "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_45001"
+  ],
+  "Palantir": [
+    "https://jobs.lever.co/palantir"
+  ],
+  "Palo Alto Networks": [
+    "https://jobs.paloaltonetworks.com"
+  ],
+  "PayPal": [
+    "https://paypal.wd1.myworkdayjobs.com/jobs"
+  ],
+  "Paytm": [
+    "https://jobs.lever.co/paytm"
+  ],
+  "Philips": [
+    "https://philips.wd3.myworkdayjobs.com/jobs-and-careers"
+  ],
+  "PhonePe": [
+    "https://jobs.smartrecruiters.com/PHONEPELIMITED"
+  ],
+  "Pinterest": [
+    "https://job-boards.greenhouse.io/pinterest"
+  ],
+  "Plaid": [
+    "https://jobs.ashbyhq.com/plaid"
+  ],
+  "Postman": [
+    "https://postman.wd108.myworkdayjobs.com/careers"
+  ],
+  "Qualcomm": [
+    "https://careers.qualcomm.com"
+  ],
+  "Ramp": [
+    "https://jobs.ashbyhq.com/ramp"
+  ],
+  "Razorpay": [
+    "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited"
+  ],
+  "Red Hat": [
+    "https://redhat.wd5.myworkdayjobs.com/Jobs"
+  ],
+  "Reddit": [
+    "https://job-boards.greenhouse.io/reddit"
+  ],
+  "Replit": [
+    "https://jobs.ashbyhq.com/replit"
+  ],
+  "Rippling": [
+    "https://ats.rippling.com/rippling/jobs"
+  ],
+  "Robinhood": [
+    "https://job-boards.greenhouse.io/robinhood"
+  ],
+  "Rubrik": [
+    "https://job-boards.greenhouse.io/rubrik"
+  ],
+  "S&P Global": [
+    "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers"
+  ],
+  "SAP": [
+    "https://jobs.sap.com"
+  ],
+  "Salesforce": [
+    "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"
+  ],
+  "ShareChat": [
+    "https://sharechat.mynexthire.com/employer/jobs?src=careers"
+  ],
+  "Slice": [
+    "https://careers.kula.ai/slice"
+  ],
+  "Snowflake": [
+    "https://jobs.ashbyhq.com/snowflake"
+  ],
+  "Sprinklr": [
+    "https://sprinklr.wd1.myworkdayjobs.com/careers"
+  ],
+  "State Street": [
+    "https://statestreet.wd1.myworkdayjobs.com/Global"
+  ],
+  "Stripe": [
+    "https://job-boards.greenhouse.io/stripe"
+  ],
+  "Swiggy": [
+    "https://jobs.smartrecruiters.com/swiggy"
+  ],
+  "Synopsys": [
+    "https://careers.synopsys.com"
+  ],
+  "TCS": [
+    "https://ibegin.tcs.com/iBegin/"
+  ],
+  "Target": [
+    "https://target.wd5.myworkdayjobs.com/targetcareers"
+  ],
+  "Texas Instruments": [
+    "https://edbz.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX"
+  ],
+  "Thomson Reuters": [
+    "https://thomsonreuters.wd5.myworkdayjobs.com/External_Career_Site"
+  ],
+  "Tower Research Capital": [
+    "https://job-boards.greenhouse.io/towerresearchcapital"
+  ],
+  "TransUnion": [
+    "https://transunion.wd5.myworkdayjobs.com/TransUnion"
+  ],
+  "Twilio": [
+    "https://job-boards.greenhouse.io/twilio"
+  ],
+  "UBS": [
+    "https://jobs.ubs.com"
+  ],
+  "Uber": [
+    "https://www.uber.com/careers/list/"
+  ],
+  "Uniphore": [
+    "https://uniphore.wd503.myworkdayjobs.com/Uniphore"
+  ],
+  "Urban Company": [
+    "https://careers.urbancompany.com/"
+  ],
+  "Visa": [
+    "https://visa.wd5.myworkdayjobs.com/Visa"
+  ],
+  "Walmart": [
+    "https://walmart.wd504.myworkdayjobs.com/WalmartExternal"
+  ],
+  "Wells Fargo": [
+    "https://wf.wd1.myworkdayjobs.com/WellsFargoJobs"
+  ],
+  "Wipro": [
+    "https://careers.wipro.com"
+  ],
+  "Workday": [
+    "https://workday.wd5.myworkdayjobs.com/Workday"
+  ],
+  "Zerodha": [
+    "https://careers.zerodha.com/"
+  ],
+  "Zoho": [
+    "https://careers.zohocorp.com/"
+  ],
+  "Zomato": [
+    "https://www.eternal.com/careers/"
+  ],
+  "Zoom": [
+    "https://careers.zoom.us"
+  ],
+  "Zscaler": [
+    "https://job-boards.greenhouse.io/zscaler"
+  ],
+  "eBay": [
+    "https://ebay.wd5.myworkdayjobs.com/apply"
+  ]
+}

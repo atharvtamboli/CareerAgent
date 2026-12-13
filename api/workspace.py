@@ -171,6 +171,26 @@ def profile(uid=Depends(owner), db=Depends(database)):
     )
 
 
+@router.post("/resumes/review", response_model=Review)
+async def review_pdf(
+    request: Request, response: Response, uid=Depends(owner), db=Depends(database)
+):
+    from api.bloom.api.resumes import parse_upload
+    from starlette.concurrency import run_in_threadpool
+
+    if request.headers.get("x-resume-consent") != "1":
+        raise HTTPException(403, "Consent required")
+    await run_in_threadpool(throttle, request, "resume")
+    result = await parse_upload(request, response)
+    draft = await run_in_threadpool(review, result.text)
+    await run_in_threadpool(
+        db.execute,
+        "INSERT INTO resume_pending VALUES(%s,%s) ON CONFLICT(owner) DO UPDATE SET evidence=excluded.evidence",
+        (uid, result.text),
+    )
+    return draft.model_copy(update={"pages_without_text": result.pages_without_text})
+
+
 @router.post("/me/resume", response_model=Review)
 def resume(
     request: Request,
@@ -186,7 +206,7 @@ def resume(
     raw = file.file.read(2097153)
     if len(raw) > 2097152:
         raise HTTPException(413)
-    if ext not in {".pdf", ".txt", ".docx"}:
+    if ext not in {".txt", ".docx"}:
         raise HTTPException(415)
     try:
         evidence = subprocess.run(
@@ -290,18 +310,44 @@ def matches(
     p = profile(uid, db)
     if not p["confirmed"]:
         return dict(confirmed=False, items=[])
+    import re
+
+    search = (
+        " | ".join(
+            sorted(
+                set(
+                    re.findall(
+                        r"[a-z0-9]{2,40}",
+                        (
+                            p["fields"].get("skills", "")
+                            + " "
+                            + p["fields"].get("roles", "")
+                        ).lower(),
+                    )
+                )
+            )[:40]
+        )
+        or "emptyquery"
+    )
     rows = db.execute(
-        """SELECT j.*,coalesce(j.description,'') AS description,coalesce(j.location,'') AS location FROM catalogue_jobs j
+        """SELECT j.*,coalesce(j.description,'') AS description,coalesce(j.location,'') AS location,
+        ts_rank_cd(to_tsvector('simple',coalesce(title,'') || ' ' || coalesce(description,'')),
+        to_tsquery('simple',%s)) AS relevance FROM catalogue_jobs j
     WHERE active AND NOT EXISTS(SELECT 1 FROM job_feedback f WHERE f.owner=%s AND f.company=j.company AND f.job_id=j.id AND state='dismissed')
-    ORDER BY seen DESC NULLS LAST,company,id LIMIT 1000""",
-        (uid,),
+    ORDER BY relevance DESC,seen DESC NULLS LAST,company,id LIMIT 1000""",
+        (search, uid),
     ).fetchall()
     result = rank_jobs(
         [r for r in rows if safe(r)],
         p["fields"],
         "",
         True,
-        use_semantics=False,
+        use_semantics=True,
+        lexical_rank={
+            (r["company"], r["id"]): 1 / (60 + i)
+            for i, r in enumerate(rows, 1)
+            if r["relevance"] > 0
+        },
         bucket=bucket,
     )
     return dict(
@@ -779,8 +825,284 @@ def preferences(uid=Depends(owner), db=Depends(database)):
 @router.put("/me/preferences")
 def configure(body: Preferences, uid=Depends(owner), db=Depends(database)):
     db.execute(
-        """INSERT INTO alert_preferences VALUES(%s,%s,%s) ON CONFLICT(owner)
+        """INSERT INTO alert_preferences(owner,matches,deadlines) VALUES(%s,%s,%s) ON CONFLICT(owner)
     DO UPDATE SET matches=excluded.matches,deadlines=excluded.deadlines""",
         (uid, int(body.matches), int(body.deadlines)),
     )
     return body
+
+
+class Watch(Input):
+    companies: list[str] = Field(default_factory=list, max_length=250)
+    role: str = Field(default="", max_length=200)
+    location: str = Field(default="", max_length=200)
+    college: str = Field(default="", max_length=200)
+    early: bool = False
+    days: str = Field(default="1", pattern=r"^(all|[0-9]{1,3})$")
+    auto: bool = False
+
+
+@router.get("/me/watch")
+def watch(uid=Depends(owner), db=Depends(database)):
+    row = db.execute(
+        "SELECT journey FROM alert_preferences WHERE owner=%s", (uid,)
+    ).fetchone()
+    return row["journey"] if row else {}
+
+
+@router.put("/me/watch")
+def update_watch(body: Watch, uid=Depends(owner), db=Depends(database)):
+    from career import SOURCES
+
+    if set(body.companies) - SOURCES.keys():
+        raise HTTPException(422, "Unknown company")
+    db.execute(
+        """INSERT INTO alert_preferences(owner,journey) VALUES(%s,%s::jsonb)
+    ON CONFLICT(owner) DO UPDATE SET journey=excluded.journey""",
+        (uid, body.model_dump_json()),
+    )
+    return body
+
+
+@router.get("/me/watch/history")
+def history(uid=Depends(owner), db=Depends(database)):
+    rows = db.execute(
+        """SELECT a.title,a.company,a.url,j.location,j.posted_at FROM career_alerts a
+    JOIN catalogue_jobs j ON j.company=a.company AND j.id=a.job_id WHERE a.owner=%s AND a.kind='match'
+    ORDER BY a.created DESC LIMIT 200""",
+        (uid,),
+    ).fetchall()
+    cfg = Watch(**watch(uid, db))
+    return [listing(r) for r in rows if safe(r) and accepts(listing(r), cfg)]
+
+
+@router.post("/me/watch/claim")
+def claim(uid=Depends(owner), db=Depends(database)):
+    prefs = watch(uid, db)
+    if not prefs.get("auto"):
+        return {"count": 0}
+    rows = db.execute(
+        """UPDATE career_alerts a SET desktop_claimed=true FROM catalogue_jobs j
+    WHERE a.owner=%s AND a.kind='match' AND NOT a.desktop_claimed AND a.company=j.company AND a.job_id=j.id
+    AND j.active AND NOT EXISTS (SELECT 1 FROM alert_reads r WHERE r.owner=a.owner AND r.company=a.company
+    AND r.job_id=a.job_id AND r.kind=a.kind AND r.marker=a.marker)
+    RETURNING a.title,a.company,a.url,j.location,j.posted_at""",
+        (uid,),
+    ).fetchall()
+    return {
+        "count": sum(accepts(listing(row), Watch(**prefs)) for row in rows if safe(row))
+    }
+
+
+def accepts(job, p):
+    if p.companies and job["company"] not in p.companies:
+        return False
+    if p.early and not job["early_career"]:
+        return False
+    if (
+        p.role.strip().casefold() not in job["title"].casefold()
+        or p.location.strip().casefold() not in job["location"].casefold()
+    ):
+        return False
+    if p.days == "all":
+        return True
+    try:
+        age = (
+            datetime.now(timezone.utc) - datetime.fromisoformat(job["posted_at"])
+        ).total_seconds()
+        return 0 <= age <= int(p.days) * 86400
+    except (ValueError, TypeError):
+        return False
+
+
+def listing(row):
+    from api.bloom.providers.jobs import EARLY
+    from career import SOURCES
+
+    return dict(
+        title=row["title"],
+        company=row["company"],
+        location=row["location"] or "",
+        url=row["url"],
+        posted_at=row["posted_at"],
+        source=SOURCES.get(row["company"], ("Employer",))[0],
+        skills=[],
+        early_career=bool(EARLY.search(row["title"])),
+    )
+
+
+@router.get("/jobs/directory")
+def directory():
+    from career import DIRECTORY, SOURCES
+
+    return {**dict.fromkeys(SOURCES, []), **DIRECTORY}
+
+
+@router.get("/jobs/feed")
+def feed(request: Request):
+    from career import SOURCES
+    import sqlite3
+    from contextlib import closing
+
+    pool = getattr(request.app.state, "pool", None)
+    if pool:
+        with pool.connection() as db:
+            rows = db.execute(
+                "SELECT company,title,location,url,posted_at FROM catalogue_jobs WHERE active ORDER BY posted_at DESC NULLS LAST,company,id"
+            ).fetchall()
+    else:
+        try:
+            with closing(
+                sqlite3.connect(
+                    request.app.state.catalogue.resolve().as_uri() + "?mode=ro",
+                    uri=True,
+                )
+            ) as db:
+                db.row_factory = sqlite3.Row
+                rows = db.execute("""SELECT company,title,location,url,json_extract(data,'$.published_at') AS posted_at
+                FROM jobs LEFT JOIN job_metadata USING(company,id) WHERE active=1 ORDER BY posted_at DESC,company,id""").fetchall()
+        except sqlite3.Error:
+            raise HTTPException(503, "Run the catalogue worker first")
+    return dict(
+        jobs=[listing(r) for r in rows if safe(r)],
+        companies=sorted(SOURCES),
+        careers=directory(),
+        unavailable=[],
+        checked_at=now(),
+    )
+
+
+class Progress(Input):
+    answers: dict[str, Literal["known", "long"]] = Field(
+        default_factory=dict, max_length=300
+    )
+    done: list[str] = Field(default_factory=list, max_length=500)
+
+
+@router.put("/me/progress")
+def progress(body: Progress, uid=Depends(owner), db=Depends(database)):
+    if len(body.model_dump_json()) > 50000:
+        raise HTTPException(413)
+    db.execute(
+        """INSERT INTO alert_preferences(owner,progress) VALUES(%s,%s::jsonb)
+    ON CONFLICT(owner) DO UPDATE SET progress=excluded.progress""",
+        (uid, body.model_dump_json()),
+    )
+    return body
+
+
+@router.get("/me/journey")
+def journey(uid=Depends(owner), db=Depends(database)):
+    import re
+    from learning_resources import RESOURCES
+
+    p = profile(uid, db)
+    if not p["confirmed"]:
+        raise HTTPException(409, "Confirm your profile first")
+    state = db.execute(
+        "SELECT progress FROM alert_preferences WHERE owner=%s", (uid,)
+    ).fetchone()
+    skills = {
+        s.strip().casefold(): dict(
+            name=s.strip(), state="known", evidence="Confirmed profile"
+        )
+        for s in re.split(r"[,;\n]", p["fields"].get("skills", ""))
+        if s.strip()
+    }
+    jobs = []
+    plans = []
+    for bucket in ("recommended", "review"):
+        for item in matches(bucket, uid, db)["items"]:
+            j = item["job"]
+            key = json.dumps(
+                [j["company"], j["id"]], ensure_ascii=False, separators=(",", ":")
+            )
+            gaps = [
+                s
+                for s in RESOURCES
+                if s.casefold() not in skills
+                or skills[s.casefold()]["state"] != "known"
+                if re.search(
+                    r"(?<!\w)" + re.escape(s) + r"(?!\w)",
+                    j["description"] + " " + j["title"],
+                    re.I,
+                )
+            ]
+            for s in gaps:
+                skills.setdefault(
+                    s.casefold(),
+                    dict(
+                        name=s,
+                        state="unknown",
+                        evidence="Mentioned by "
+                        + j["company"]
+                        + ". Confirm your experience.",
+                    ),
+                )
+            tier = (
+                "review"
+                if bucket == "review"
+                else "green"
+                if not gaps
+                else "yellow"
+                if len(gaps) == 1
+                else "red"
+            )
+            jobs.append(
+                dict(
+                    id=key,
+                    title=j["title"],
+                    company=j["company"],
+                    location=j["location"],
+                    type="Employer listing",
+                    tier=tier,
+                    reason="Matched skills: "
+                    + (", ".join(item["skills"]) or "No direct skill overlap"),
+                    skills=item["skills"],
+                    required=gaps,
+                    preferred=[],
+                    eligibility="review" if bucket == "review" else "met",
+                    freshness=(j.get("posted_at") or "Undated")[:10],
+                    description=j["description"],
+                )
+            )
+            if gaps and bucket == "recommended" and len(plans) < 2:
+                tasks = [
+                    dict(
+                        title=RESOURCES[s]["title"],
+                        hours=RESOURCES[s]["hours"],
+                        skill=s,
+                        resource=RESOURCES[s]["url"],
+                    )
+                    for s in gaps
+                ]
+                plans.append(
+                    dict(
+                        jobId=key,
+                        prerequisites=RESOURCES[gaps[0]]["prerequisite"],
+                        tasks=tasks,
+                        project=dict(
+                            title="Practice for " + j["title"],
+                            difficulty="Self-paced",
+                            hours=sum(t["hours"] for t in tasks),
+                            description="Prepare a small example demonstrating each skill mentioned in this listing.",
+                            milestones=[t["title"] for t in tasks],
+                            deliverable="A documented example with reproducible results",
+                            jobIds=[key],
+                            skills=gaps,
+                        ),
+                    )
+                )
+    return dict(
+        skills=list(skills.values()),
+        jobs=jobs,
+        plans=plans,
+        progress=state["progress"] if state else {},
+        saved=[
+            json.dumps(
+                [r["company"], r["job_id"]], ensure_ascii=False, separators=(",", ":")
+            )
+            for r in roles(uid, db)
+            if r["state"] == "saved"
+        ],
+    )

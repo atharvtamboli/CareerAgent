@@ -22,13 +22,14 @@ jobs:
     env:
       CAREER_TEST_DATABASE_URL: postgresql+asyncpg://rehearsal@127.0.0.1/rehearsal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install -r requirements-test.txt ruff==0.17.7 mypy==2.4.1
+      - run: python -m pytest -q tests/bloom
       - run: ruff check . --select E9,F63,F7,F82
 
       - run: mypy --ignore-missing-imports --follow-imports=skip api/security.py api/extraction.py worker/runner.py ops/seed.py
@@ -44,8 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - working-directory: frontend
@@ -53,14 +54,14 @@ jobs:
           npm ci
           npx eslint app lib next.config.mjs
           npx playwright install --with-deps chromium
-      - run: docker compose up --build -d
+      - run: CAREER_FIXTURES=1 CAREER_APPROVED_SOURCES="" docker compose up --build -d
       - run: |
           curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/readyz
-          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://127.0.0.1:3000/ > /tmp/catalogue.html
-          grep -q 'Acorn Labs' /tmp/catalogue.html
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://127.0.0.1:3100/ > /tmp/catalogue.html
+          grep -q 'JobBloom' /tmp/catalogue.html
       - working-directory: frontend
         env:
-          TEST_ORIGIN: http://127.0.0.1:3000
+          TEST_ORIGIN: http://127.0.0.1:3100
         run: |
           npx tsc --noEmit
           npx playwright test

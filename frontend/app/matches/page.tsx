@@ -1,51 +1,46 @@
 "use client";
-import {useEffect, useState} from "react";
-import Link from "next/link";
-
-type Mode = "profile" | "review" | "excluded";
-type Job = {
-  detail:string; company:string; title:string; location:string; skills:string[];
-  requirements:{id:string;message:string}[];
-};
-type Matches = {confirmed:boolean;items:Job[];total:number;page:number;pages:number};
-type Result = {kind:"ready"; data:Matches} | {kind:"loading"|"signedOut"|"failed"};
-const tabs:Record<Mode,string> = {profile:"Recommended",review:"Needs review",excluded:"Excluded"};
-
-export default function MatchesPage() {
-  const [filter,setFilter] = useState<{mode:Mode;page:number}>({mode:"profile",page:1});
-  const [result,setResult] = useState<Result>({kind:"loading"});
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const query = new URLSearchParams({mode:filter.mode,page:String(filter.page)});
-        const response = await fetch("/api/v1/me/matches?"+query,{signal:controller.signal, cache:"no-store"});
-        if(response.status===401) {setResult({kind:"signedOut"});return;}
-        if(!response.ok) throw Error();
-        const data:Matches=await response.json();
-        if(!controller.signal.aborted) setResult({kind:"ready",data});
-      } catch {if(!controller.signal.aborted) setResult({kind:"failed"});}
-    }
-    void load();
-    return () => controller.abort();
-  },[filter]);
-  function show(mode:Mode,page:number) {
-    setResult({kind:"loading"});
-    setFilter({mode,page});
-  }
-  return <main id="main"><h1>My matches</h1>
-    <p><a href="/profile">Edit profile</a> · <a href="/openings">All filters</a></p>
-    <nav aria-label="Eligibility filters">{(Object.keys(tabs) as Mode[]).map(mode=><button key={mode} aria-pressed={mode===filter.mode} onClick={()=>show(mode,1)}>{tabs[mode]}</button>)}</nav>
-    {result.kind==="loading" && <p role="status">Finding your opportunities…</p>}
-    {result.kind==="signedOut" && <p><a href="/account">Sign in to see your matches</a></p>}
-    {result.kind==="failed" && <p role="alert">Matches could not load. <button onClick={()=>show(filter.mode,filter.page)}>Try again</button></p>}
-    {result.kind==="ready" && (!result.data.confirmed ? <p><a href="/profile">Confirm your profile</a> to see personalized results.</p> :
-      <><p role="status">{result.data.total} employer openings in this view</p>
-      {!result.data.items.length && <p>No roles in this view. <Link href="/openings">Explore all openings</Link></p>}<ul>{result.data.items.map(job=><li key={job.detail}><small>{job.company}</small><h2><a href={job.detail}>{job.title}</a></h2><p>{job.location}</p>
-        {job.skills.length>0 && <p>Matched skills · {job.skills.join(", ")}</p>}
-        {job.requirements.length>0 && <details><summary>Eligibility evidence</summary><ul>{job.requirements.map((r,i)=><li key={r.id+i}>{r.message}</li>)}</ul></details>}</li>)}</ul>
-      {result.data.page>1 && <button onClick={()=>show(filter.mode,result.data.page-1)}>Previous</button>}
-      {result.data.page<result.data.pages && <button onClick={()=>show(filter.mode,result.data.page+1)}>Next</button>}</>)}
-    </main>;
+import {useState,useEffect,useRef} from "react";
+import {Dashboard} from "@/components/Dashboard";
+import type {CareerData,SkillState} from "@/lib/types";
+type Answers=Record<string,SkillState>;
+type Journey=CareerData & {saved:string[],progress:{answers?:Answers,done?:string[]}};
+export default function Matches(){
+ const [data,setData]=useState<Journey>();
+ const [saved,save]=useState<string[]>([]);
+ const [answers,answer]=useState<Answers>({});
+ const [done,complete]=useState<string[]>([]);
+ const [target,setTarget]=useState("");
+ const [budget,setBudget]=useState(2);
+ const [error,setError]=useState("");
+ const queue=useRef(Promise.resolve());
+ useEffect(()=>{
+ const c=new AbortController();
+ fetch("/rest/me/journey",{cache:"no-store",signal:c.signal}).then(async r=>{
+ if(!r.ok)throw new Error(r.status===401?"Sign in to view your matches.":r.status===409?"Confirm your profile first.":"Workspace unavailable.");
+ const d:Journey=await r.json();
+ if(c.signal.aborted)return;
+ setData(d);save(d.saved);answer(d.progress.answers||{});complete(d.progress.done||[]);setTarget(d.plans[0]?.jobId||"");
+ }).catch(e=>{if(!c.signal.aborted)setError(e.message)});
+ return ()=>c.abort()
+ },[]);
+ function persist(path:string,body:unknown){
+ queue.current=queue.current.then(async()=>{
+ const r=await fetch("/rest/me/"+path,{method:"PUT",headers:{"Content-Type":"application/json","X-Career-Request":"1"},body:JSON.stringify(body)});
+ if(!r.ok)throw new Error();
+ }).catch(()=>setError("Change could not be saved. Reload before continuing."));
+ }
+ return <><div className="career-nav"><a href="/studio/matches?bucket=excluded">Excluded roles</a><a href="/studio/roles">Saved and dismissed</a><a href="/studio/alerts">In-app alerts</a></div>
+ {error&&<p className="review-sheet" role="alert">{error} <a href="/account">Account</a> · <a href="/profile">Profile</a></p>}
+ {!data&&!error&&<p role="status">Finding matches…</p>}
+ {data&&<Dashboard live data={data} saved={saved} savedOnly={false} showAll={()=>location.assign("/openings")}
+ setSaved={value=>{
+ const next=typeof value==="function"?value(saved):value;
+ for(const key of new Set([...next,...saved]))if(next.includes(key)!==saved.includes(key)){
+ const [company,job_id]=JSON.parse(key);
+ persist("roles",{company,job_id,state:next.includes(key)?"saved":"clear"});
+ }save(next)
+ }}
+ answers={answers} setAnswers={value=>{const next=typeof value==="function"?value(answers):value;answer(next);persist("progress",{answers:next,done})}}
+ done={done} setDone={value=>{const next=typeof value==="function"?value(done):value;complete(next);persist("progress",{answers,done:next})}}
+ target={target} setTarget={setTarget} budget={budget} setBudget={setBudget} reset={()=>location.assign("/")}/>}</>
 }
-

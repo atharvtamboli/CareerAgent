@@ -7,6 +7,7 @@ from core.resume_profile import suggestions
 
 
 class Review(BaseModel):
+    pages_without_text: list[int] = Field(default_factory=list)
     fields: dict[str, str]
     confidence: dict[str, float]
     confirmed: bool = Field(default=False, frozen=True)

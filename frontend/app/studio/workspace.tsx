@@ -100,13 +100,17 @@ async function api<T = Data>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
+  if(path==="resumes/review" && body instanceof FormData){
+    if(!body.has("consent")) throw new Error("Consent required");
+    body.delete("consent");
+  }
   const file = body instanceof FormData;
   const r = await fetch(base + path, {
     method,
     credentials: "same-origin",
     cache: "no-store",
     headers: {
-      "X-Career-Request": "1",
+      "X-Career-Request": "1",...(path==="resumes/review"?{"X-Resume-Consent":"1"}:{}),
       ...(!file && body ? { "Content-Type": "application/json" } : {}),
     },
     body: file ? body : body ? JSON.stringify(body) : undefined,
@@ -311,7 +315,7 @@ export default function Workspace({ section }: { section: string[] }) {
     <main id="main" className="studio">
       <nav aria-label="Workspace">
         <a className="wordmark" href="/">
-          CareerAgent
+          JobBloom
         </a>
         {page !== "account" &&
           nav.map((n) => (
@@ -391,7 +395,7 @@ export default function Workspace({ section }: { section: string[] }) {
               <form
                 onSubmit={submit(async (_, form) => {
                   const result = await api<components["schemas"]["Review"]>(
-                    "me/resume",
+                    (new FormData(form).get("file") as File)?.name?.toLowerCase().endsWith(".pdf") ? "resumes/review" : "me/resume",
                     "POST",
                     new FormData(form),
                   );
@@ -418,7 +422,7 @@ export default function Workspace({ section }: { section: string[] }) {
                 onSubmit={submit(async (f) => {
                   delete f.consent;
                   await api("me/profile", "PUT", { fields: f, confirm: true });
-                  go("matches");
+                  location.assign("/matches");
                 })}
               >
                 <h2>Review your details</h2>
@@ -611,7 +615,7 @@ export default function Workspace({ section }: { section: string[] }) {
                         ) : ["openings", "roles", "matches", "alerts"].includes(
                             page,
                           ) ? (
-                          <a href={detail}>{j.title || j.company}</a>
+                          <a href={page==="openings"?"/opening?"+new URLSearchParams({company:j.company||"",job_id:j.id||""}):detail}>{j.title || j.company}</a>
                         ) : (
                           j.title || j.objective
                         )}
@@ -1028,3 +1032,4 @@ export default function Workspace({ section }: { section: string[] }) {
     </main>
   );
 }
+

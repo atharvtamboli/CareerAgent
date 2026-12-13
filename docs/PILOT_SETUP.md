@@ -10,7 +10,17 @@ Install an Ollama model that fits the laptop's memory. Disable Ollama cloud feat
 
 Create a Google Cloud project, enable Gmail API, configure an OAuth consent screen for testing, and add the pilot Google account as a test user. Create a Web application OAuth client and register exactly `http://127.0.0.1:5050/gmail/callback`. Configure `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in the local launch environment; do not paste the secret into chat or commit it. Open Campus and inbox, enable import consent, and connect Gmail. Search for placement notices, choose one message and confirm the preview. Access tokens are held only in the web process until expiry or disconnect, and no background mailbox scanning is enabled. Disconnecting stops local access; revoke Google-side consent in Google Account settings if desired. Revoke imports to delete local stored notices.
 
-Google documents `gmail.readonly` as a restricted scope. Public release requires the applicable verification and restricted-data review. This local adapter is not yet a verified public integration. Live OAuth callback, consent, message retrieval and revocation must be tested using an authorized test mailbox.
+Google documents `gmail.readonly` as a restricted scope. Public release requires the applicable verification and restricted-data review. Live OAuth callback, consent, message retrieval and revocation must be tested using an authorized test mailbox.
+
+Session-only Gmail access remains the default. To offer persistent access, generate a separate encryption key with
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+Set it as `CAREER_GMAIL_TOKEN_KEY` in the launch environment and store it outside the database and backups.
+The student can then opt in on the Gmail page. CareerAgent encrypts the refresh token, renews access on explicit search or preview, and deletes the stored token on disconnect, import revocation or account deletion.
+A key change requires reconnecting existing Gmail accounts. Set `GMAIL_CALLBACK` to the registered HTTPS URL for any hosted environment.
+
+Unconfirmed import previews expire after 24 hours. The collection worker removes expired previews.
+The Tavily cache prunes earlier days on the next search and uses a digest as its query key.
+An operator can remove the cache database after stopping the app if local history needs to be cleared.
 
 ## 72-hour pilot soak
 
@@ -36,4 +46,34 @@ Commercial pricing remains an experiment. Run `python pilot_metrics.py` for the 
 | H1-H5 coach | Expand reviewed resource coverage and actual student evidence feedback; evaluate local generation and learning progression. |
 | I1-I8 operations | Version control setup, full local privacy and concurrency review, telemetry-free performance measurement, restore drill, PostgreSQL, hosted security and consented pilot. |
 | J1-J4 commercial | Measure value/cost, confirm source and provider permissions, choose payment provider and test billing before launch. |
+
+## Optional scanned résumé support
+
+Install the OCR Python packages with `python -m pip install -r requirements-ocr.txt`.
+Install Tesseract with English language data. Put it on PATH or set `CAREER_TESSERACT`
+to its absolute executable path. PDFs with readable text continue to use layout extraction.
+OCR runs locally on pages with little text, within the existing upload size, page and request limits.
+Check the extracted text and academic dates before confirming the profile.
+
+## SQLite backup and recovery drill
+
+Stop the web app and collection worker first to keep the three stores consistent.
+Create a backup in a new directory on a private volume with
+`python pilot_backup.py . PATH_TO_NEW_BACKUP`.
+Rehearse recovery with `python pilot_backup.py PATH_TO_NEW_BACKUP PATH_TO_NEW_REHEARSAL`.
+The helper uses SQLite's backup API and runs an integrity check on each copy.
+The output includes any existing catalogue and search stores plus the required profile store.
+For real recovery, keep the old stores separately and move the verified copies into the stopped pilot's data directory.
+Before resuming writes, sign in and check a profile, saved opportunity, and application.
+Backups contain private data. Restrict directory access and exclude the directory from Git.
+
+## Private PostgreSQL migration rehearsal
+
+Use an empty disposable database and a verified copy of the SQLite backup.
+Set `DATABASE_URL`, run `alembic upgrade head`, then run
+`python -m api.snapshot migrate PATH_TO_BACKUP/profiles.sqlite --dry-run`.
+Compare row counts and checksums. The dry run rolls back. Remove --dry-run only after validating the destination and protecting a verified backup.
+The snapshot retains accounts and durable student records. It omits session secrets, Gmail credentials,
+and derived vectors. Review temporary import previews before migration. Reconnect Gmail and regenerate vectors after cutover.
+The Flask application continues to use SQLite while native PostgreSQL workflows are implemented.
 

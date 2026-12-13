@@ -34,3 +34,11 @@ class Catalogue:
                     ),
                 )
             ).all()
+
+    async def detail(self, company, job_id):
+        statement = text("""SELECT company,id,title,location,url,description,seen FROM catalogue_jobs
+            WHERE active AND company=:company AND id=:job_id""")
+        async with self.engine.connect() as db:
+            return (
+                await db.execute(statement, {"company": company, "job_id": job_id})
+            ).one_or_none()

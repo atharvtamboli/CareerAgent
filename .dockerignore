@@ -6,6 +6,7 @@
 !core/*.py
 !api/
 !api/*.py
+!api/bloom/**
 !api/requirements.txt
 !migrations/
 !migrations/**/*.py
@@ -19,6 +20,9 @@
 !templates/**
 !frontend/
 !frontend/app/**
+!frontend/public/**
+!frontend/components/**
+!frontend/proxy.ts
 !frontend/lib/**
 !frontend/package*.json
 !frontend/tsconfig.json

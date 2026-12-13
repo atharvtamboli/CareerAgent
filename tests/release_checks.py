@@ -1,3 +1,6 @@
+import io,os,shutil
+from pilot_backup import copy_stores
+from phase4 import run_cycle
 from contextlib import closing
 import sqlite3
 import tempfile
@@ -8,20 +11,141 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from api.main import create_api
-from profile_app import create_app
+from profile_app import create_app, extract
+from datetime import datetime, timedelta, timezone
 from release_limits import reserve_search
 from core.resume_profile import repair_spacing
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_numeric_study_year_matches_mixed_minimum_rule(self):
+        from core.matching import eligibility, needs_academic_review
+
+        student = {"year": "2028", "study_year": "4"}
+        job = {"title": "Intern", "description": "Final year or third year onwards"}
+        conflicts, notes = eligibility(job, student)
+        self.assertFalse(conflicts)
+        self.assertFalse(needs_academic_review(notes))
+        self.assertTrue(any(note.startswith("Matches employer criterion:") for note in notes))
+        job["description"] = "Fourth year completed"
+        self.assertTrue(eligibility(job, student)[0])
+        job["description"] = "Only 2027 graduates"
+        self.assertTrue(eligibility(job, student)[0])
+
+    def test_remembered_gmail_connection_survives_restart_and_revokes(self):
+        from cryptography.fernet import Fernet
+        from gmail_integration import SCOPE
+        from urllib.parse import parse_qs, urlsplit
+
+        config = {"GMAIL_CLIENT_ID": "test", "GMAIL_CLIENT_SECRET": "test",
+                  "CAREER_GMAIL_TOKEN_KEY": Fernet.generate_key().decode()}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, config):
+            root = Path(folder)
+            private, jobs = root / "private.sqlite", root / "jobs.sqlite"
+            client = create_app(private, "test", jobs).test_client()
+            password = "a-strong-test-password"
+            client.get("/account")
+
+            def post(client, path, **form):
+                with client.session_transaction() as state:
+                    form["csrf"] = state["csrf"]
+                return client.post(path, data=form)
+
+            self.assertEqual(post(client, "/account", action="register",
+                                  email="gmail@example.test", password=password).status_code, 302)
+            client.get("/integrations")
+            self.assertEqual(post(client, "/integrations", action="consent").status_code, 302)
+            auth = post(client, "/gmail", action="connect", remember="yes")
+            query = parse_qs(urlsplit(auth.location).query)
+            self.assertEqual(query["access_type"], ["offline"])
+            with patch("gmail_integration.fetch", return_value={"scope": SCOPE, "refresh_token": "synthetic-secret"}):
+                self.assertEqual(client.get("/gmail/callback", query_string={
+                    "state": query["state"][0], "code": "synthetic-code",
+                }).status_code, 302)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertNotIn(b"synthetic-secret", db.execute(
+                    "SELECT sealed_refresh FROM gmail_connections").fetchone()[0])
+            self.assertEqual(post(client, "/logout").status_code, 302)
+            client = create_app(private, "test", jobs).test_client()
+            client.get("/account")
+            self.assertEqual(post(client, "/account", action="login",
+                                  email="gmail@example.test", password=password).status_code, 302)
+            with patch("gmail_integration.fetch", side_effect=[{"access_token": "access"}, {"messages": []}]) as fetch:
+                self.assertIn(b"Search Gmail", client.get("/gmail").data)
+                fetch.assert_not_called()
+                self.assertEqual(post(client, "/gmail", action="search", query="internship").status_code, 200)
+                self.assertEqual(fetch.call_args_list[0].args[1]["refresh_token"], "synthetic-secret")
+                self.assertEqual(fetch.call_args_list[1].kwargs["token"], "access")
+            self.assertEqual(post(client, "/integrations", action="revoke").status_code, 302)
+            self.assertEqual(client.get("/gmail").status_code, 403)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM gmail_connections").fetchone()[0], 0)
+
+    def test_expired_import_preview_cannot_be_confirmed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            private = root / "private.sqlite"
+            client = create_app(private, "test", root / "jobs.sqlite").test_client()
+            client.get("/account")
+            with client.session_transaction() as state:
+                state["owner"] = 1
+                csrf = state["csrf"]
+            with closing(sqlite3.connect(private)) as db, db:
+                db.execute("INSERT INTO import_consent VALUES(1)")
+                db.execute("INSERT INTO import_preview VALUES(1,'manual','[{}]',0)")
+            self.assertEqual(client.post("/integrations", data={
+                "csrf": csrf, "action": "confirm_preview",
+            }).status_code, 303)
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM private_opportunities").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT count(*) FROM import_preview").fetchone()[0], 0)
+
+    def test_expired_worker_cannot_publish_after_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            private, jobs = root / "private.sqlite", root / "jobs.sqlite"
+            start = datetime(2026, 12, 9, tzinfo=timezone.utc)
+            replacement = start + timedelta(hours=2)
+            clock = iter((start, replacement)).__next__
+
+            def replace_worker(_path):
+                self.assertTrue(run_cycle(private, jobs, pull=lambda _path: True,
+                                          clock=lambda: replacement))
+                return False
+
+            with patch("phase4.snapshot", return_value=([], set())), patch("phase4.build_alerts") as alerts:
+                self.assertFalse(run_cycle(private, jobs, pull=replace_worker, clock=clock))
+                alerts.assert_called_once()
+            with closing(sqlite3.connect(private)) as db:
+                self.assertEqual(db.execute("SELECT started,message FROM worker_status").fetchone(),
+                                 (replacement.isoformat(), "Completed with employer feed failures"))
+
+    def test_backup_and_recovery_preserve_committed_wal_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, backup, recovery = (root / name for name in ("source", "backup", "recovery"))
+            source.mkdir()
+            with closing(sqlite3.connect(source / "profiles.sqlite")) as db:
+                db.execute("PRAGMA journal_mode=WAL")
+                with db:
+                    db.execute("CREATE TABLE profiles (owner INTEGER PRIMARY KEY, label TEXT)")
+                    db.execute("INSERT INTO profiles VALUES (7, 'synthetic')")
+                copy_stores(source, backup)
+            copy_stores(backup, recovery)
+            with closing(sqlite3.connect(recovery / "profiles.sqlite")) as db:
+                self.assertEqual(db.execute("SELECT * FROM profiles").fetchall(), [(7, "synthetic")])
+            with self.assertRaises(FileExistsError):
+                copy_stores(source, backup)
+
     def test_catalogue_cursor_and_external_links(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "jobs.sqlite"
             db = sqlite3.connect(path)
-            db.execute("CREATE TABLE jobs(company,id,title,location,url,active)")
-            db.executemany("INSERT INTO jobs VALUES(?,?,?,?,?,?)", [
-                ("A","1","Developer","India","javascript:invalid",1),
-                ("A","2","Developer","India","https://example.org",1)])
+            db.execute("CREATE TABLE jobs(company,id,title,location,url,active,description,seen)")
+            db.executemany("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", [
+                ("A","1","Developer","India","javascript:invalid",1,"Requirements","2026-12-09"),
+                ("A","2","Developer","India","https://example.org",1,"Details",None),
+                ("A","3","Closed","India","https://example.org/closed",0,"Expired",None)])
             db.commit()
             db.close()
             client = TestClient(create_api(path))
@@ -31,7 +155,44 @@ class ReleaseTests(unittest.TestCase):
             cursor = page["next_cursor"]
             self.assertEqual(client.get("/api/v1/openings",params={"cursor":cursor}).json()["items"][0]["id"],"2")
             self.assertEqual(client.get("/api/v1/openings",params={"cursor":cursor,"q":"x"}).status_code,422)
+            detail = client.get("/api/v1/openings/detail", params={"company":"A","job_id":"1"})
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(detail.json()["description"], "Requirements")
+            self.assertEqual(detail.json()["last_seen"], "2026-12-09")
+            self.assertIsNone(detail.json()["employer_url"])
+            self.assertEqual(client.get("/api/v1/openings/detail", params={"company":"A","job_id":"3"}).status_code, 404)
 
+    @unittest.skipUnless(os.environ.get("CAREER_TEST_OCR"), "Enable for an installed OCR engine")
+    def test_scanned_resume_through_upload(self):
+        from PIL import Image, ImageDraw, ImageFont
+
+        self.assertTrue(os.environ.get("CAREER_TESSERACT") or shutil.which("tesseract"))
+        image = Image.new("RGB", (850, 1100), "white")
+        draw = ImageDraw.Draw(image)
+        draw.multiline_text(
+            (70, 90), "Alex Student\nEducation\nExample University\nGraduation year: 2028",
+            font=ImageFont.load_default(size=32), fill="black", spacing=16,
+        )
+        with io.BytesIO() as buffer:
+            image.save(buffer, "PDF", resolution=100)
+            data = buffer.getvalue()
+        self.assertIn("2028", extract("scan.pdf", data))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            client = create_app(root / "private", "test", root / "public").test_client()
+            client.get("/account")
+            with client.session_transaction() as state:
+                csrf = state["csrf"]
+            response = client.post("/account", data={"csrf": csrf, "action": "register",
+                                  "email": "ocr@example.test", "password": "a-strong-test-password"})
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(client.get("/profile").status_code, 200)
+            with client.session_transaction() as state:
+                csrf = state["csrf"]
+            response = client.post("/profile", data={"csrf": csrf, "action": "upload",
+                                  "cv": (io.BytesIO(data), "scan.pdf")})
+            self.assertEqual(response.status_code, 302)
+            self.assertIn(b"2028", client.get("/profile").data)
     def test_search_budget(self):
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
@@ -223,3 +384,4 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(response.status_code,200)
                 self.assertEqual([row["title"] for row in response.json["items"]],[title])
             self.assertEqual(app.test_client().get("/api/v1/me/applications?owner=1").status_code,401)
+

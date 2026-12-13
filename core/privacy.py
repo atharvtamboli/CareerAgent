@@ -1,5 +1,6 @@
 """Local account export and explicitly authorized deletion."""
 
+import time
 import json
 from flask import (
     abort,
@@ -75,7 +76,12 @@ def register_privacy(app):
                     result[table] = [
                         dict(r)
                         for r in g.db.execute(
-                            f"SELECT * FROM {table} WHERE owner=?", (owner,)
+                            "SELECT * FROM import_preview WHERE owner=? AND expires>?"
+                            if table == "import_preview"
+                            else f"SELECT * FROM {table} WHERE owner=?",
+                            (owner, time.time())
+                            if table == "import_preview"
+                            else (owner,),
                         )
                     ]
             for table, (column, parent) in CHILDREN.items():
@@ -98,8 +104,8 @@ def register_privacy(app):
             abort(400)
         from gmail_integration import disconnect
 
-        disconnect()
         with g.db:
+            disconnect()
             for table, (column, parent) in CHILDREN.items():
                 if table in tables:
                     g.db.execute(

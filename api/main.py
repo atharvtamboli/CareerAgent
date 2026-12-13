@@ -30,6 +30,32 @@ class Page(BaseModel):
     next_cursor: str | None
 
 
+class OpeningDetail(Opening):
+    description: str
+    last_seen: str | None
+
+
+def opening_record(row):
+    company, job_id, title, location, url = row[:5]
+    try:
+        parsed = urlsplit(url or "")
+        safe = (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+        )
+    except ValueError:
+        safe = False
+    return dict(
+        company=company,
+        id=job_id,
+        title=title,
+        location=location or "",
+        employer_url=url if safe else None,
+    )
+
+
 def create_api(path: Path) -> FastAPI:
     postgres = None
 
@@ -70,6 +96,7 @@ def create_api(path: Path) -> FastAPI:
     from api.security import install
 
     install(app)
+    app.state.catalogue = path
     from api.workspace import router
 
     app.include_router(router)
@@ -80,6 +107,24 @@ def create_api(path: Path) -> FastAPI:
 
     app.include_router(connections)
 
+    import anyio
+    from fastapi.responses import JSONResponse
+    from api.bloom.api.resumes import router as uploads
+    from api.bloom.errors import ResumeError
+    from api.bloom.limits import MAX_CONCURRENT_UPLOADS
+
+    app.state.upload_slots = anyio.CapacityLimiter(MAX_CONCURRENT_UPLOADS)
+    app.include_router(uploads)
+
+    @app.exception_handler(ResumeError)
+    async def rejected(request, exc):
+        return JSONResponse(
+            {"code": exc.code, "message": exc.message},
+            status_code=exc.status,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/health")
     @app.get("/healthz")
     @app.get("/api/v1/health/live")
     def live():
@@ -178,33 +223,44 @@ def create_api(path: Path) -> FastAPI:
             )
         except (SQLAlchemyError, sqlite3.Error, OSError):
             raise HTTPException(503, "Employer catalogue temporarily unavailable")
-        items = []
-        for company, job_id, title, location, url in rows[:limit]:
-            try:
-                parsed = urlsplit(url or "")
-                safe = (
-                    parsed.scheme == "https"
-                    and parsed.hostname
-                    and not parsed.username
-                    and not parsed.password
-                )
-            except ValueError:
-                safe = False
-            items.append(
-                Opening(
-                    company=company,
-                    id=job_id,
-                    title=title,
-                    location=location or "",
-                    employer_url=url if safe else None,
-                )
-            )
+        items = [Opening(**opening_record(row)) for row in rows[:limit]]
         token = None
         if len(rows) > limit:
             token = base64.urlsafe_b64encode(
                 json.dumps([key, items[-1].company, items[-1].id]).encode()
             ).decode()
         return Page(items=items, next_cursor=token)
+
+    @app.get("/api/v1/openings/detail", response_model=OpeningDetail)
+    async def opening_detail(
+        company: str = Query(min_length=1, max_length=200),
+        job_id: str = Query(min_length=1, max_length=256),
+    ):
+        def local_row():
+            with closing(
+                sqlite3.connect(
+                    path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2
+                )
+            ) as db:
+                return db.execute(
+                    """SELECT company,id,title,location,url,description,seen FROM jobs
+                    WHERE active=1 AND company=? AND id=?""",
+                    (company, job_id),
+                ).fetchone()
+
+        try:
+            row = (
+                await postgres.detail(company, job_id)
+                if postgres
+                else await run_in_threadpool(local_row)
+            )
+        except (SQLAlchemyError, sqlite3.Error, OSError):
+            raise HTTPException(503, "Employer catalogue temporarily unavailable")
+        if row is None:
+            raise HTTPException(404, "Opening unavailable")
+        return OpeningDetail(
+            **opening_record(row), description=(row[5] or "")[:100000], last_seen=row[6]
+        )
 
     return app
 

@@ -26,7 +26,14 @@ ROOT = Path(__file__).resolve().parent
 LIMIT = 2 * 1024 * 1024
 
 
+from threading import BoundedSemaphore
+from time import monotonic
+from resume_ocr import OCRUnavailable, scanned_page_text
+EXTRACT_SLOTS = BoundedSemaphore(2)
+
 def extract(filename, data):
+    if len(data)>LIMIT:
+        raise ValueError("Document too large")
     suffix = Path(filename).suffix.lower()
     if suffix == ".txt":
         text = data.decode("utf-8-sig")
@@ -37,11 +44,17 @@ def extract(filename, data):
         if reader.is_encrypted or len(reader.pages) > 20:
             raise ValueError("Unsupported PDF")
         pages = []
+        deadline=monotonic()+15
         for number,page in enumerate(reader.pages,1):
             layout = page.extract_text(extraction_mode="layout") or page.extract_text() or ""
             if not layout.strip() and os.getenv("CAREER_TESSDATA"):
                 from api.extraction import scan
                 layout = scan(data,number)
+            if not layout.strip() and not os.getenv("CAREER_TESSDATA") and page.images:
+                try:
+                    layout=scanned_page_text(data,[number-1],deadline).get(number-1,"")
+                except OCRUnavailable:
+                    layout=""
             pages.append(repair_spacing(layout))
         text = "\n".join(pages)
     elif suffix == ".docx":
@@ -421,7 +434,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     @app.post("/logout")
     def logout():
         from gmail_integration import disconnect
-        disconnect()
+        disconnect(forget=False)
         session.clear()
         return redirect(url_for("account"))
 
@@ -446,8 +459,12 @@ def create_app(database=None, secret=None, jobs_database=None):
                     data = upload.read(LIMIT + 1)
                     if len(data) > LIMIT:
                         raise ValueError("File too large")
-                    parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract","resume"+Path(upload.filename).suffix.lower()],
-                                            input=data,capture_output=True,timeout=20,check=True)
+                    if not EXTRACT_SLOTS.acquire(blocking=False):
+                        return "Resume processing is busy.",503,{"Retry-After":"5"}
+                    try:
+                        parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract","resume"+Path(upload.filename).suffix.lower()],input=data,capture_output=True,timeout=20,check=True)
+                    finally:
+                        EXTRACT_SLOTS.release()
                     evidence = parsed.stdout.decode("utf-8")
                 except Exception:
                     message = "Use a readable TXT, DOCX, or text PDF under 2 MB. PDFs support up to 20 pages."
@@ -507,7 +524,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     from integrations import register_integrations
     register_integrations(app, dbpath)
     from gmail_integration import register_gmail
-    register_gmail(app)
+    register_gmail(app, dbpath)
     from coach import register_coach
     register_coach(app, dbpath, jobpath)
     from calendar_view import register_calendar

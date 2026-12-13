@@ -36,4 +36,4 @@ def seed(path):
 if __name__ == "__main__":
     if os.environ.get("CAREER_ENV") != "development":
         raise SystemExit("Only seed a development database")
-    seed(Path(os.environ.get("PILOT_DATA", "/data")) / "career.sqlite")
+    seed(Path(os.environ.get("PILOT_DATA", "/data")) / "demo-only.sqlite")
