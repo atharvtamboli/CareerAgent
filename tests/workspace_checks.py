@@ -57,6 +57,10 @@ def exercise(t, c):
     version = c.put(kit, json=payload).json()["version"]
     export = kit + "/" + str(version) + "/docx"
     t.assertTrue(c.get(export).content.startswith(b"PK"))
+    restore = kit + "/" + str(version) + "/restore"
+    restored = c.post(restore).json()["id"]
+    t.assertEqual(c.get(kit + "/" + str(restored) + "/docx").status_code, 404)
+    t.assertIn(secret, c.get(p + "revisions").text)
     t.assertEqual(
         c.post(
             p + "imports",
@@ -98,6 +102,13 @@ def exercise(t, c):
         t.assertEqual(r.status_code, 200, r.text)
         t.assertNotIn(secret, r.text)
     t.assertEqual(c.get(kit).status_code, 404)
+    t.assertEqual(c.post(restore).status_code, 404)
+    t.assertEqual(c.get(p + "revisions").json(), [])
+    t.assertEqual(c.get(p + "alerts").json(), [])
+    t.assertEqual(c.post(p + "alerts/read").json()["marked"], 0)
+    t.assertEqual(
+        c.post("/api/v1/sources/refresh", json={"company": "Acorn"}).status_code, 403
+    )
     t.assertEqual(c.put(kit, json=payload).status_code, 404)
     t.assertEqual(c.get(export).status_code, 404)
     t.assertEqual(c.get("/api/v1/sources").status_code, 403)
@@ -144,3 +155,7 @@ def exercise(t, c):
     t.assertEqual(c.post("/api/v1/auth/login", json=creds).status_code, 200)
     t.assertEqual(c.get(p + "profile").status_code, 200)
     t.assertEqual(c.post("/api/v1/auth/register", json=creds).status_code, 409)
+
+    from connection_checks import exercise as connection_checks
+
+    connection_checks(t, c)

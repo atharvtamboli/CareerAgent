@@ -74,6 +74,9 @@ def create_api(path: Path) -> FastAPI:
     from api.billing import router as billing
 
     app.include_router(billing)
+    from api.connections import router as connections
+
+    app.include_router(connections)
 
     @app.get("/healthz")
     @app.get("/api/v1/health/live")

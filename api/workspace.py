@@ -114,6 +114,11 @@ def auth(
         ):
             raise HTTPException(401, "Invalid credentials")
         uid = account["id"]
+    issue_session(request, response, db, uid)
+    return {"email": email}
+
+
+def issue_session(request, response, db, uid):
     token = secrets.token_urlsafe(40)
     db.execute(
         "DELETE FROM sessions WHERE expires<now() OR digest=%s",
@@ -131,7 +136,6 @@ def auth(
         samesite="lax",
         max_age=28800,
     )
-    return {"email": email}
 
 
 @router.post("/logout")
@@ -670,3 +674,64 @@ def revoke(uid=Depends(owner), db=Depends(database)):
             (uid,),
         )
     return {"revoked": True}
+
+
+@router.get("/me/revisions")
+def revisions(uid=Depends(owner), db=Depends(database)):
+    return db.execute(
+        "SELECT id,created,fields,evidence FROM profile_revisions WHERE owner=%s ORDER BY created DESC",
+        (uid,),
+    ).fetchall()
+
+
+@router.post("/me/applications/{aid}/{vid}/restore")
+def restore(aid: int, vid: int, uid=Depends(owner), db=Depends(database)):
+    owned(db, uid, aid)
+    result = db.execute(
+        """INSERT INTO application_versions(id,application,resume,cover,answers,checks,reviewed,created)
+    SELECT %s,application,resume,cover,answers,checks,0,%s FROM application_versions WHERE id=%s AND application=%s RETURNING id""",
+        (identifier(), now(), vid, aid),
+    ).fetchone()
+    if not result:
+        raise HTTPException(404)
+    return result
+
+
+@router.get("/me/alerts")
+def alerts(uid=Depends(owner), db=Depends(database)):
+    rows = db.execute(
+        """SELECT a.*, r.owner IS NOT NULL AS read FROM career_alerts a LEFT JOIN alert_reads r
+      USING(owner,company,job_id,kind,marker) WHERE a.owner=%s ORDER BY created DESC LIMIT 100""",
+        (uid,),
+    ).fetchall()
+    return [r for r in rows if safe(r)]
+
+
+@router.post("/me/alerts/read")
+def mark_read(uid=Depends(owner), db=Depends(database)):
+    result = db.execute(
+        """INSERT INTO alert_reads SELECT owner,company,job_id,kind,marker FROM career_alerts WHERE owner=%s ON CONFLICT DO NOTHING""",
+        (uid,),
+    )
+    return {"marked": result.rowcount}
+
+
+class Source(Input):
+    company: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/sources/refresh")
+def refresh(body: Source, uid=Depends(owner), db=Depends(database)):
+    from career import SOURCES
+
+    if str(uid) not in os.getenv("CAREER_OPERATOR_IDS", "").split(","):
+        raise HTTPException(403)
+    if body.company not in SOURCES or body.company not in os.getenv(
+        "CAREER_APPROVED_SOURCES", ""
+    ).split(","):
+        raise HTTPException(422)
+    db.execute(
+        "INSERT INTO source_tasks(company,state) VALUES(%s,'queued') ON CONFLICT DO NOTHING",
+        (body.company,),
+    )
+    return {"scheduled": True}
