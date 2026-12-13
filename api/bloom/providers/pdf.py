@@ -49,3 +49,14 @@ def extract_pdf(data: bytes) -> ExtractedResume:
         raise ResumeError(
             "malformed_pdf", "The PDF could not be read. Re-export it and retry."
         ) from None
+
+
+if __name__ == "__main__":
+    import sys, json
+
+    try:
+        result = extract_pdf(sys.stdin.buffer.read())
+        payload = result.model_dump()
+    except ResumeError as exc:
+        payload = {"error": exc.args}
+    sys.stdout.buffer.write(json.dumps(payload).encode())

@@ -1,9 +1,9 @@
 import anyio
-from anyio import to_process
+import sys, json, subprocess
 
 from api.bloom.errors import ResumeError
 from api.bloom.limits import MAX_FILE_BYTES, PARSE_SECONDS
-from api.bloom.providers.pdf import extract_pdf
+
 from api.bloom.schemas.resumes import ExtractedResume
 
 
@@ -30,12 +30,20 @@ async def extract_resume(
         )
     try:
         with anyio.fail_after(PARSE_SECONDS):
-            return await to_process.run_sync(extract_pdf, data, cancellable=True)
+            process = await anyio.run_process(
+                [sys.executable, "-m", "api.bloom.providers.pdf"],
+                input=data,
+                stderr=subprocess.DEVNULL,
+            )
+            result = json.loads(process.stdout)
+            if "error" in result:
+                raise ResumeError(*result["error"])
+            return ExtractedResume.model_validate(result)
     except TimeoutError:
         raise ResumeError(
             "parse_timeout", "The PDF took too long to read. Simplify it and retry."
         ) from None
-    except anyio.BrokenWorkerProcess:
+    except (subprocess.CalledProcessError, OSError, ValueError):
         raise ResumeError(
             "parse_failed", "The PDF worker stopped. Re-export the PDF and retry."
         ) from None

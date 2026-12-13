@@ -20,7 +20,11 @@ def app(tmp_path):
 
 @pytest.fixture
 async def client(app):
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test", headers={"X-Career-Request":"1"}) as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app),
+        base_url="http://test",
+        headers={"X-Career-Request": "1"},
+    ) as client:
         yield client
 
 
@@ -28,24 +32,30 @@ async def client(app):
 def pdf():
     def build(*pages: str | None, password: str | None = None) -> bytes:
         writer = PdfWriter()
-        font = DictionaryObject({
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        })
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
         for text in pages:
             page = writer.add_blank_page(width=612, height=792)
             if text is None:
                 stream = DecodedStreamObject()
-                stream.set_data(b"q 80 0 0 80 50 600 cm BI /W 1 /H 1 /BPC 8 /CS /G ID \x80 EI Q")
+                stream.set_data(
+                    b"q 80 0 0 80 50 600 cm BI /W 1 /H 1 /BPC 8 /CS /G ID \x80 EI Q"
+                )
                 page.replace_contents(stream)
             elif text:
-                page[NameObject("/Resources")] = DictionaryObject({
-                    NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})
-                })
+                page[NameObject("/Resources")] = DictionaryObject(
+                    {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+                )
                 stream = DecodedStreamObject()
                 encoded = text.encode("ascii").hex()
-                stream.set_data(f"BT /F1 12 Tf 50 700 Td <{encoded}> Tj ET".encode("ascii"))
+                stream.set_data(
+                    f"BT /F1 12 Tf 50 700 Td <{encoded}> Tj ET".encode("ascii")
+                )
                 page.replace_contents(stream)
         if password is not None:
             writer.encrypt(password)
