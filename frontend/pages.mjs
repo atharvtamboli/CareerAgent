@@ -18,7 +18,7 @@ put("app/layout.tsx",read("app/layout.tsx").split("export const dynamic")[0]+
   export default function Layout({children}:{children:React.ReactNode}){
     return <html lang="en"><body><nav className="career-nav" aria-label="Demo navigation">
     <a href="/CareerAgent/">CareerAgent · Interactive demo</a><a href="/CareerAgent/alerts/">Employers</a>
-    <a href="https://github.com/atharvtamboli/CareerAgent/tree/main">Run the full app</a></nav>{children}</body></html>
+    <a href="https://github.com/atharvtamboli/CareerAgent/tree/main">Run the full app</a></nav><p role="note">Demo mode · Student profiles and matched jobs are synthetic.</p>{children}</body></html>
   }`);
 put("lib/career-client.ts",read("lib/career-client.ts").split("export const demoClient:")[0]+
   'export const demoClient:CareerClient={async load(){return (await import("./mock-data")).sample}}');
