@@ -2,11 +2,11 @@
 
 Find real student openings, check eligibility and build applications you control. Your pixel explorer walks you from résumé review to a shortlist, a skill inventory and a practice plan.
 
-[Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](FEATURE_PARITY.md) · [Migration notes](MIGRATION_NOTES.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
+[Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](docs/FEATURE_PARITY.md) · [Migration notes](docs/MIGRATION_NOTES.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
 
 ## Try the journey
 
-Choose **Explore demo** to walk through the crossing, inspect sample roles, bookmark one and change your study budget. The static preview uses a fictional student. Its employer directory links to real careers pages. Sign-in, uploads and live alerts run only in the full app.
+Choose **Explore demo** to walk through the crossing, inspect sample roles, bookmark one and change your study budget. The static preview uses synthetic student and match data. Its employer directory links to real careers pages. Sign-in, uploads and live alerts run only in the full app.
 
 ### From résumé to a shortlist
 
