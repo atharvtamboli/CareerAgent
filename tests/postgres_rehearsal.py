@@ -157,3 +157,23 @@ class PostgresCatalogueTest(unittest.TestCase):
 
             with TestClient(create_api(source), raise_server_exceptions=True) as client:
                 exercise(self, client)
+
+            def check_journey_columns(expected):
+                with psycopg.connect(url.replace("+asyncpg", "")) as db:
+                    columns = db.execute(
+                        """SELECT column_name FROM information_schema.columns
+                        WHERE table_schema = current_schema()
+                        AND ((table_name = 'catalogue_jobs' AND column_name = 'posted_at')
+                          OR (table_name = 'alert_preferences' AND column_name IN ('progress', 'journey'))
+                          OR (table_name = 'career_alerts' AND column_name = 'desktop_claimed'))"""
+                    ).fetchall()
+                    self.assertEqual({row[0] for row in columns}, expected)
+                    self.assertGreater(db.execute("SELECT count(*) FROM catalogue_jobs").fetchone()[0], 0)
+
+            config = Config("alembic.ini")
+            journey_columns = {"posted_at", "progress", "journey", "desktop_claimed"}
+            check_journey_columns(journey_columns)
+            command.downgrade(config, "0003_billing")
+            check_journey_columns(set())
+            command.upgrade(config, "head")
+            check_journey_columns(journey_columns)
