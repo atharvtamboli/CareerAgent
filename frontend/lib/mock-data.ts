@@ -1,0 +1,175 @@
+import type { CareerData } from "./types";
+
+export const sample: CareerData = {
+  skills: [
+    { name: "Python", state: "known", evidence: "Sample project • campus event scraper" },
+    { name: "SQL", state: "known", evidence: "Sample coursework • library database" },
+    { name: "Git", state: "known", evidence: "Sample project • team pull requests" },
+    {
+      name: "REST APIs",
+      state: "quick",
+      evidence: "Practiced GET requests. Build a write endpoint next.",
+    },
+    {
+      name: "pytest",
+      state: "quick",
+      evidence: "Learn fixtures and error assertions after Python basics.",
+    },
+    { name: "Docker", state: "long", evidence: "Sample student chose to learn container packaging." },
+    {
+      name: "Cloud",
+      state: "long",
+      evidence: "Sample student chose to practice deployment after Docker.",
+    },
+    {
+      name: "Linux",
+      state: "unknown",
+      evidence: "No evidence in this sample. Have you used a Linux shell?",
+    },
+  ],
+  jobs: [
+    {
+      id: "backend",
+      title: "Backend Intern",
+      company: "Sprout Labs",
+      location: "Remote · India",
+      type: "Internship",
+      tier: "green",
+      eligibility: "met",
+      freshness: "Posted today",
+      reason: "Your Python scraper and SQL coursework cover the core requirements.",
+      skills: ["Python", "SQL", "Git"],
+      required: [],
+      preferred: [],
+      description:
+        "Build Python utilities and maintain a small library of database queries with a mentor.",
+    },
+    {
+      id: "api",
+      title: "API Developer Intern",
+      company: "Cloudberry",
+      location: "Bengaluru · Hybrid",
+      type: "Internship",
+      tier: "yellow",
+      eligibility: "met",
+      freshness: "Posted 2 days ago",
+      reason: "Build on your Python skills with API design and automated tests.",
+      skills: ["Python", "Git"],
+      required: ["REST APIs"],
+      preferred: ["pytest"],
+      description:
+        "Create endpoints for a campus planning tool and test the errors that students might encounter.",
+    },
+    {
+      id: "platform",
+      title: "Junior Platform Engineer",
+      company: "Ember Works",
+      location: "Pune · On-site",
+      type: "Full-time",
+      tier: "red",
+      eligibility: "met",
+      freshness: "Posted 3 days ago",
+      reason: "Your Git experience helps. Practice packaging a service and planning its deployment.",
+      skills: ["Git", "Python"],
+      required: ["Docker", "Cloud"],
+      preferred: ["Linux"],
+      description:
+        "Package internal tools, document release steps and help the platform team troubleshoot failed builds.",
+    },
+    {
+      id: "data",
+      title: "Data Operations Intern",
+      company: "Pebble Grove",
+      location: "Remote · India",
+      type: "Internship",
+      tier: "review",
+      eligibility: "review",
+      freshness: "Posted yesterday",
+      reason: "Check whether your graduation date falls within the employer’s eligibility window.",
+      skills: ["SQL"],
+      required: [],
+      preferred: ["Linux"],
+      description:
+        "Prepare weekly SQL reports. Graduation in 2027 is mandatory and the sample profile has no graduation date.",
+    },
+  ],
+  plans: [
+    {
+      jobId: "api",
+      prerequisites: "Python functions, Git and a local Python environment",
+      tasks: [
+        {
+          title: "Design a task schema and two REST routes",
+          hours: 2,
+          skill: "REST APIs",
+          resource: "REST request lab",
+        },
+        {
+          title: "Validate POST requests and return useful errors",
+          hours: 3,
+          skill: "REST APIs",
+          resource: "FastAPI validation workshop",
+        },
+        {
+          title: "Test success and failure paths with fixtures",
+          hours: 3,
+          skill: "pytest",
+          resource: "pytest fixture lab",
+        },
+      ],
+      project: {
+        title: "Campus task API",
+        difficulty: "Beginner",
+        hours: 5,
+        skills: ["REST APIs", "pytest"],
+        jobIds: ["api", "backend"],
+        description: "Give a study group a shared task list with deadlines and completion status.",
+        milestones: [
+          "Sketch the task model",
+          "Build create and list routes",
+          "Cover invalid dates with tests",
+        ],
+        deliverable: "A Git repository with a FastAPI app, passing tests and example requests.",
+      },
+    },
+    {
+      jobId: "platform",
+      prerequisites: "Git, a working Python app and access to a local container runtime",
+      tasks: [
+        {
+          title: "Write a Dockerfile for a Python service",
+          hours: 5,
+          skill: "Docker",
+          resource: "Container basics lab",
+        },
+        {
+          title: "Run health checks and inspect container logs",
+          hours: 4,
+          skill: "Docker",
+          resource: "Service debugging exercise",
+        },
+        {
+          title: "Model a cloud deployment and rehearse rollback locally",
+          hours: 9,
+          skill: "Cloud",
+          resource: "Deployment simulation",
+        },
+      ],
+      project: {
+        title: "Containerized campus service",
+        difficulty: "Intermediate",
+        hours: 9,
+        skills: ["Docker", "Cloud"],
+        jobIds: ["platform", "api"],
+        description:
+          "Package your task API for a repeatable local release. Simulate an outage and recovery.",
+        milestones: [
+          "Build a lean image",
+          "Verify the health endpoint",
+          "Practice a rollback and record the result",
+        ],
+        deliverable: "A Dockerfile, a smoke test and a release runbook with a deployment diagram.",
+      },
+    },
+  ],
+};

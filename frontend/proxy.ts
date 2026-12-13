@@ -38,6 +38,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/|rest/|static/|api/|account|home|profile|openings|job/|alerts|applications|coach|discover|calendar|privacy|integrations|gmail|auth/|opportunities|sources|logout|favicon\\.ico).*)",
+    "/((?!_next/|rest/|static/|api/|home|job/|applications|coach|discover|calendar|privacy|integrations|gmail|auth/|opportunities|logout|favicon\\.ico).*)",
   ],
 };

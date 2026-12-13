@@ -3,12 +3,8 @@ const pilot = process.env.CAREER_PILOT_ORIGIN || "http://127.0.0.1:5050";
 // Keep in step with the matcher in proxy.ts, which skips these proxied routes.
 const pilotPaths = [
 
-  "account",
   "home",
-  "profile",
-  "openings",
   "job",
-  "alerts",
   "applications",
   "coach",
   "discover",
@@ -19,7 +15,6 @@ const pilotPaths = [
   "gmail",
   "auth",
   "opportunities",
-  "sources",
   "logout",
   "static",
   "api/v1/me",

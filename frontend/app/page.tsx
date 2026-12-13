@@ -1,42 +1,237 @@
-import Link from "next/link";
-type Job = {company:string; id:string; title:string; location:string; employer_url:string|null};
-type Page = {items:Job[]; next_cursor:string|null};
+"use client";
 
-export default async function Opportunities({searchParams}:{searchParams:Promise<{q?:string;cursor?:string}>}) {
-  const {q="",cursor=""} = await searchParams;
-  const params = new URLSearchParams({q,cursor});
-  let page:Page|null = null;
-  try {
-    const endpoint = new URL("/api/v1/openings",process.env.CAREER_API_ORIGIN || "http://127.0.0.1:8000");
-    endpoint.search=params.toString();
-    const response=await fetch(endpoint,{cache:"no-store",signal:AbortSignal.timeout(8000)});
-    if(response.ok) page=await response.json();
-  } catch { /* Render the recovery action below. */ }
-  const visible=page?.items.filter(j=>j.employer_url);
-  return <main id="main" className="explore">
-    <section className="intro">
-      <svg viewBox="0 0 540 300" className="landscape" aria-hidden="true">
-        <circle cx="349" cy="103" r="58" fill="#fa8758"/>
-        {Array.from({length:38},(_,i)=><path key={i} d={`M0 ${210+i*2} C176 ${310-i*5} 310 ${-80+i*9} 550 ${158+i*3}`} fill="none" stroke="#245744" strokeWidth="1.1"/>)}
-      </svg>
-      <h1>Find your <em>next role.</em></h1>
-      <p>Internships and early career jobs, straight from employers.</p>
-      <form action="/" role="search"><label className="sr-only" htmlFor="q">Role, company or location</label>
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input id="q" name="q" defaultValue={q} maxLength={160} placeholder="Role, company or location"/><button>Search</button>
-      </form>
-    </section>
-    <div className="sectionHead"><h2>{q ? "Results for “"+q+"”" : "Open roles"}</h2>
-    <a href={"/openings?mode=all&q="+encodeURIComponent(q)}>All filters <span aria-hidden="true">↗</span></a></div>
-    {page ? <><ul>{visible?.map(job=><li key={JSON.stringify([job.company,job.id])} className="opening">
-       <span aria-hidden="true" className="monogram">{job.company.slice(0,1)}</span>
-       <div><small>{job.company}</small><h3>{job.title}</h3></div>
-       <p>{job.location || "Location unspecified"}</p>
-       <a href={job.employer_url!} rel="noopener noreferrer" aria-label={"View role "+job.title+" at "+job.company}>View role <span aria-hidden="true">↗</span></a>
-    </li>)}</ul>
-    {!visible?.length && <p role="status">{q?"No roles found. Try a shorter search.":"No employer links available on this page."} {q && <Link href="/">Clear search</Link>}</p>}
-    {page.next_cursor && <Link className="next" href={{pathname:"/",query:{q,cursor:page.next_cursor}}}>Next openings →</Link>}</> :
-    <p role="alert">Openings are temporarily unavailable. <a href={"/?q="+encodeURIComponent(q)}>Try again</a></p>}
-  </main>;
+import { Bookmark, ChevronDown, LayoutGrid } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Crossing, UploadScene } from "@/components/Journey";
+import { Dashboard } from "@/components/Dashboard";
+import { Review } from "@/components/Review";
+import { matchFile, MatchError, type Matches } from "@/lib/live-client";
+import { Panel } from "@/components/Panel";
+import { demoClient, type Stage } from "@/lib/career-client";
+import type { CareerData, SkillState } from "@/lib/types";
+
+export default function Home() {
+  const [stage, setStage] = useState<Stage>("idle");
+  const [file, setFile] = useState<File>();
+  const [live, setLive] = useState(false);
+  const [matches, setMatches] = useState<Matches>();
+  const [message, setMessage] = useState("");
+
+  const controller = useRef<AbortController | null>(null);
+  const [data, setData] = useState<CareerData>();
+  const [profile, setProfile] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [done, setDone] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<Record<string, SkillState>>({});
+  const [target, setTarget] = useState("api");
+  const [budget, setBudget] = useState(2);
+  const [skipped, setSkipped] = useState(false);
+  const run = useRef(0);
+  const results = useRef<Promise<CareerData | Matches> | null>(null);
+
+  function show(next: Stage) {
+    setStage(next);
+    window.scrollTo(0, 0);
+  }
+  function reset() {
+    run.current++;
+    results.current = null;
+    controller.current?.abort();
+    setFile(undefined);
+    setMatches(undefined);
+
+    setLive(false);
+    setSavedOnly(false);
+    show("idle");
+  }
+  const fail = useCallback((error: unknown) => {
+    setMessage(
+      error instanceof MatchError
+        ? error.message
+        : "Check that the local API is running on port 8000 and try again.",
+    );
+    show("error");
+  }, []);
+  const finish = useCallback(
+    async (id: number) => {
+      if (!results.current) return;
+      try {
+        const loaded = await results.current;
+        if (run.current !== id) return;
+        if ("fields" in loaded) setMatches(loaded);
+        else setData(loaded);
+        setFile(undefined);
+        results.current = null;
+        show("ready");
+      } catch (error) {
+        if (run.current === id) fail(error);
+      }
+    },
+    [fail],
+  );
+  function start(useFile = false) {
+    const id = ++run.current;
+    setLive(useFile);
+    controller.current = new AbortController();
+    setSkipped(false);
+    results.current = useFile && file ? matchFile(file, controller.current.signal) : demoClient.load();
+    results.current.catch((error) => {
+      if (run.current === id) fail(error);
+    });
+    show("upload");
+  }
+  function openDashboard(onlySaved: boolean) {
+    if(stage==="idle" || stage==="file_selected"){location.assign(onlySaved?"/studio/roles":"/matches");return;}
+    setSavedOnly(onlySaved);
+    if (live) return;
+    run.current++;
+    results.current = demoClient.load();
+    void finish(run.current);
+  }
+  useEffect(() => {
+    if (skipped) return;
+    const id = run.current;
+    const timer = (delay: number, next: () => void) => {
+      const handle = setTimeout(() => {
+        if (id === run.current) next();
+      }, delay);
+      return () => clearTimeout(handle);
+    };
+    if (stage === "upload") return timer(1300, () => setStage("analyzing"));
+    if (stage === "analyzing")
+      return timer(1550, async () => {
+        try {
+          await results.current;
+          if (id === run.current) setStage("matching");
+        } catch (error) {
+          if (id === run.current) fail(error);
+        }
+      });
+    if (stage === "matching") return timer(1900, () => void finish(id));
+  }, [stage, skipped, finish, fail]);
+
+  const ready = stage === "ready";
+  const count = live ? 0 : saved.length;
+  return (
+    <>
+      <header className="topbar">
+        <div className="nav-shell">
+          <button className="brand" onClick={reset} aria-label="JobBloom home">
+            <i />
+            JobBloom
+          </button>
+          <span className="mode">
+            {live
+              ? "Live jobs"
+              : stage === "idle" || stage === "file_selected"
+                ? "CareerAgent"
+                : "Demo mode"}
+          </span>
+          <nav aria-label="Main navigation">
+            {live ? (
+              <button onClick={reset}>Cancel</button>
+            ) : (
+              <>
+                <button
+                  aria-current={ready && !savedOnly ? "page" : undefined}
+                  onClick={() => openDashboard(false)}
+                >
+                  <LayoutGrid />
+                  <span>Dashboard</span>
+                </button>
+                <button
+                  aria-current={ready && savedOnly ? "page" : undefined}
+                  onClick={() => openDashboard(true)}
+                >
+                  <Bookmark />
+                  <span>Saved</span>
+                  {count > 0 && <b>{count}</b>}
+                </button>
+                {ready ? (
+                  <button
+                    className="profile"
+                    onClick={() => setProfile(true)}
+                    aria-label="Profile"
+                    aria-haspopup="dialog"
+                  >
+                    <i />
+                    <span>Profile</span>
+                    <ChevronDown size={16} />
+                  </button>
+                ) : <button onClick={()=>location.assign("/profile")}>Profile</button>}
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+      {ready && live && matches ? (
+        <Review draft={matches} />
+      ) : ready && data ? (
+        <Dashboard
+          {...{
+            data,
+            saved,
+            setSaved,
+            savedOnly,
+            answers,
+            setAnswers,
+            target,
+            setTarget,
+            budget,
+            setBudget,
+            done,
+            setDone,
+            reset,
+          }}
+          showAll={() => openDashboard(false)}
+        />
+      ) : ["idle", "file_selected"].includes(stage) ? (
+        <UploadScene
+          filename={file?.name ?? ""}
+          match={() => start(true)}
+          start={() => start()}
+          select={(selected) => {
+            setFile(selected);
+            setStage(selected ? "file_selected" : "idle");
+          }}
+        />
+      ) : (
+        <Crossing
+          stage={stage}
+          live={live}
+          message={message}
+          retry={() => start(live)}
+          back={reset}
+          skipped={skipped}
+          skip={() => {
+            setSkipped(true);
+            void finish(++run.current);
+          }}
+        />
+      )}
+      {profile && (
+        <Panel title="Explorer profile" close={() => setProfile(false)}>
+          <p className="eyebrow">Synthetic student · Demo mode</p>
+          <p>
+            A computer science student exploring Python, APIs and platform engineering. Every sample
+            result comes from this fictional profile.
+          </p>
+          <p>
+            {saved.length} saved roles · {done.length} learning tasks complete
+          </p>
+          <p>Your demo changes last until you refresh. File contents are never read or sent.</p>
+          <button
+            className="action primary"
+            onClick={() => {
+              setProfile(false);
+              reset();
+            }}
+          >
+            Change resume
+          </button>
+        </Panel>
+      )}
+    </>
+  );
 }
-
