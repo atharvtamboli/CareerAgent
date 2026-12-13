@@ -84,7 +84,7 @@ def normalize(kind, payload):
             "employment_type": row.get("employmentType") or categories.get("commitment"),
             "locations": row.get("secondaryLocations") or categories.get("allLocations") or [],
             "compensation": row.get("compensation") or row.get("salaryRange"),
-            "published_at": row.get("publishedAt"),
+            "published_at": row.get("publishedAt") or row.get("first_published") or (datetime.fromtimestamp(row["createdAt"]/1000,timezone.utc).isoformat() if isinstance(row.get("createdAt"),(float,int)) else None),
             "updated_at": row.get("updated_at"),
             "created_at": row.get("createdAt"),
         }
@@ -131,7 +131,7 @@ def fetch_http(item):
                         continue
                     for job in await fetch_board(client,board):
                         key = hashlib.sha256(job.url.split("?")[0].encode()).hexdigest()
-                        jobs[key] = Posting(job.title,job.location,job.url,", ".join(job.skills),{"published_at":job.posted_at.isoformat() if job.posted_at else None})
+                        jobs[key] = Posting(job.title,job.location,job.url,job.description or ", ".join(job.skills),{"published_at":job.posted_at.isoformat() if job.posted_at else None})
             return jobs
         try:
             return company, anyio.run(collect), None

@@ -47,6 +47,13 @@ def exercise(t, c):
     )
     t.assertEqual(r.status_code, 200, r.text)
     t.assertFalse(c.get(p + "matches").json()["confirmed"])
+    from extraction_checks import fixture
+    raw=fixture(20)[1]
+    pdf=c.post("/api/v1/resumes/review",headers={"X-Resume-Consent":"1"},files={"file":("cv.pdf",raw,"application/pdf")})
+    t.assertEqual(pdf.status_code,200,pdf.text)
+    t.assertIn("Python",pdf.json()["fields"]["skills"])
+    t.assertEqual(c.put(p+"watch",json={"role":"Engineer","auto":True,"days":"all"}).status_code,200)
+    t.assertEqual(c.put(p+"progress",json={"done":["one"],"answers":{"Git":"known"}}).status_code,200)
     secret = "Alice-private"
     t.assertEqual(
         c.put(
@@ -100,7 +107,9 @@ def exercise(t, c):
     )
     task = c.get(p + "learning-plans").json()[0]["id"]
     c.cookies.clear()
+    t.assertEqual(c.get(p+"journey").json()["progress"]["done"],["one"])
     bob = register("bob")
+    t.assertEqual(c.get(p+"watch").json(),{})
     t.assertTrue(c.get(p + "preferences").json()["matches"])
     t.assertEqual(c.delete(p + "imports").status_code, 200)
     t.assertEqual(c.get("/api/v1/billing/orders").json(), [])

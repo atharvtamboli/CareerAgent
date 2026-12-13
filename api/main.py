@@ -70,6 +70,7 @@ def create_api(path: Path) -> FastAPI:
     from api.security import install
 
     install(app)
+    app.state.catalogue = path
     from api.workspace import router
 
     app.include_router(router)
@@ -85,12 +86,17 @@ def create_api(path: Path) -> FastAPI:
     from api.bloom.api.resumes import router as uploads
     from api.bloom.errors import ResumeError
     from api.bloom.limits import MAX_CONCURRENT_UPLOADS
+
     app.state.upload_slots = anyio.CapacityLimiter(MAX_CONCURRENT_UPLOADS)
     app.include_router(uploads)
 
     @app.exception_handler(ResumeError)
     async def rejected(request, exc):
-        return JSONResponse({"code":exc.code,"message":exc.message},status_code=exc.status,headers={"Cache-Control":"no-store"})
+        return JSONResponse(
+            {"code": exc.code, "message": exc.message},
+            status_code=exc.status,
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/health")
     @app.get("/healthz")

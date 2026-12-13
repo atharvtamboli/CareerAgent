@@ -579,6 +579,7 @@ def rank_jobs(
     *,
     use_semantics=True,
     bucket="recommended",
+    lexical_rank=None,
     vector_path=None,
     owner=None,
     profile_path=None,
@@ -636,7 +637,7 @@ def rank_jobs(
     role_terms = tokens(role) - {"intern", "internship", "a", "the", "and"}
     wanted_families = families(role)
     wanted_specialties = specialties(role)
-    lexical_rank = {}
+    lexical_rank = lexical_rank or {}
     if personalized and vector_path:
         from retrieval import lexical_scores
 

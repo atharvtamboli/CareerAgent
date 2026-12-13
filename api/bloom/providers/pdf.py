@@ -12,10 +12,16 @@ def extract_pdf(data: bytes) -> ExtractedResume:
     try:
         reader = PdfReader(BytesIO(data), strict=True)
         if reader.is_encrypted:
-            raise ResumeError("encrypted_pdf", "Upload a PDF without password protection.")
+            raise ResumeError(
+                "encrypted_pdf", "Upload a PDF without password protection."
+            )
         count = len(reader.pages)
         if count > MAX_PAGES:
-            raise ResumeError("too_many_pages", f"Upload a resume with at most {MAX_PAGES} pages.", 413)
+            raise ResumeError(
+                "too_many_pages",
+                f"Upload a resume with at most {MAX_PAGES} pages.",
+                413,
+            )
         pages = []
         empty_pages = []
         length = 0
@@ -25,13 +31,21 @@ def extract_pdf(data: bytes) -> ExtractedResume:
                 empty_pages.append(number)
             length += len(text) + (2 if pages else 0)
             if length > MAX_TEXT_CHARS:
-                raise ResumeError("too_much_text", "The extracted resume exceeds the text limit.", 413)
+                raise ResumeError(
+                    "too_much_text", "The extracted resume exceeds the text limit.", 413
+                )
             pages.append(text)
         if count == len(empty_pages):
-            raise ResumeError("no_text", "Export a PDF with selectable text or apply OCR and retry.")
-        return ExtractedResume(text="\n\n".join(pages), page_count=count, pages_without_text=empty_pages)
+            raise ResumeError(
+                "no_text", "Export a PDF with selectable text or apply OCR and retry."
+            )
+        return ExtractedResume(
+            text="\n\n".join(pages), page_count=count, pages_without_text=empty_pages
+        )
     except ResumeError:
         raise
     except Exception:
         # Parser exceptions can include fragments of the private document.
-        raise ResumeError("malformed_pdf", "The PDF could not be read. Re-export it and retry.") from None
+        raise ResumeError(
+            "malformed_pdf", "The PDF could not be read. Re-export it and retry."
+        ) from None

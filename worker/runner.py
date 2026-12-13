@@ -69,6 +69,7 @@ def tick(db, approved, clock=time.time, pull=retrieve):
                 location=j.location or "",
                 url=j.url,
                 description=j.description or "",
+                posted_at=j.metadata.get("published_at"),
             )
             for k, j in jobs.items()
             if j.url.startswith("https://")
@@ -92,18 +93,18 @@ def tick(db, approved, clock=time.time, pull=retrieve):
             )
             for row in rows:
                 db.execute(
-                    """INSERT INTO catalogue_jobs VALUES(%(company)s,%(id)s,%(title)s,%(location)s,%(url)s,%(description)s,%(seen)s,true)
-                ON CONFLICT(company,id) DO UPDATE SET title=excluded.title,location=excluded.location,url=excluded.url,description=excluded.description,seen=excluded.seen,active=true""",
+                    """INSERT INTO catalogue_jobs VALUES(%(company)s,%(id)s,%(title)s,%(location)s,%(url)s,%(description)s,%(seen)s,true,%(posted_at)s)
+                ON CONFLICT(company,id) DO UPDATE SET title=excluded.title,location=excluded.location,url=excluded.url,description=excluded.description,seen=excluded.seen,posted_at=excluded.posted_at,active=true""",
                     dict(row, seen=stamp.isoformat()),
                 )
             for profile in db.execute("""SELECT owner,fields FROM profiles WHERE confirmed=1 AND NOT EXISTS
             (SELECT 1 FROM alert_preferences a WHERE a.owner=profiles.owner AND matches=0)""").fetchall():
                 uid = profile["owner"]
                 for job, _, _ in rank_jobs(
-                    rows, json.loads(profile["fields"]), "", True, use_semantics=False
+                    rows, json.loads(profile["fields"]), "", True, use_semantics=True
                 ):
                     db.execute(
-                        """INSERT INTO career_alerts SELECT %s,%s,%s,'match','',%s,%s,%s WHERE NOT EXISTS
+                        """INSERT INTO career_alerts SELECT %s,%s,%s,'match','',%s,%s,%s,false WHERE NOT EXISTS
                     (SELECT 1 FROM job_feedback WHERE owner=%s AND company=%s AND job_id=%s AND state='dismissed') ON CONFLICT DO NOTHING""",
                         (
                             uid,
@@ -122,7 +123,7 @@ def tick(db, approved, clock=time.time, pull=retrieve):
                 if due and 0 <= (due - stamp.date()).days <= 3:
                     db.execute(
                         """INSERT INTO career_alerts
-                    SELECT f.owner,f.company,f.job_id,'deadline',%s,%s,%s,%s
+                    SELECT f.owner,f.company,f.job_id,'deadline',%s,%s,%s,%s,false
                     FROM job_feedback f LEFT JOIN alert_preferences a ON f.owner=a.owner
                     WHERE f.company=%s AND f.job_id=%s AND f.state='saved' AND coalesce(a.deadlines,1)=1
                     ON CONFLICT DO NOTHING""",
