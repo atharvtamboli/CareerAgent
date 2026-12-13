@@ -15,3 +15,13 @@ The requester confirmed permission for JobBloom code and assets and authority fo
 ## Release gates
 
 See FEATURE_PARITY.md. A migration plan is not evidence of a completed migration. Baseline release_checks.py passed 11 tests before application changes on Windows Python 3.11.9.
+
+## Implemented boundaries
+
+The integration includes retro-ayush's 456f391 changes to core imports, storage configuration, security headers and body limits. Streaming PDF routes have their own 5 MiB file and 64 KiB multipart allowance. Other API requests retain the existing limit. PDF uploads use /api/v1/resumes/review with consent and session headers. TXT and DOCX continue through /api/v1/me/resume. Standalone extraction has no persistence. Review stores draft evidence until confirmation, replacement or deletion.
+
+The public board registry contains 120 distinct company keys after combining both sources. SQLite keeps FTS5. The hosted API uses PostgreSQL text ranking, optional local MiniLM and shared role and eligibility rules. Initial candidate ranking is capped at 1,000 and each dashboard bucket at 50. The PostgreSQL studio now supplies the pixel workspace. No automatic SQLite account transfer occurs. The old Next-to-Flask proxy was removed. Pilot-only features still require the legacy pilot.
+
+The optional phone helper verifies SHA-256 ae2f6a8e015772f6e5626675e5117200b51d63a330fd9cb0860c70b5e6099a54 before loading the pinned revision in an isolated Python interpreter. Its working directory is temporary. The child receives no account cookie, database address or application environment. It only calls notify_ntfy. No upstream scheduler is installed. Interpreter isolation is not an OS sandbox. Use a non-admin account. The original matching-cache tests targeted a removed service and were replaced by catalogue, ranking and isolation checks. The demo remains isolated.
+
+For rollback restore a consistent pre-migration backup and matching release. Downgrading 0004_journey removes posting timestamps, notification claims, watchlists and progress. Never reuse a seeded test volume as a live store.

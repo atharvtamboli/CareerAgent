@@ -30,3 +30,17 @@ A = JobBloom d893b5c. B = CareerAgent 456f391. Each row is pending integrated ve
 ## Release evidence still required
 
 Run a synthetic resume through confirmation, matches, save, one alert across two tabs, application creation, DOCX, ICS and deletion. Check a second account throughout. Test real feed ingestion separately without fixtures or user data. Verify keyboard operation, mobile layout and reduced motion. Record exact commands, versions, skips and failures before marking any row complete.
+
+## Evidence from the integration branch
+
+- [x] 23 PDF and transport cases passed under pytest. The worker executes in a dedicated subprocess with bounded input, deadline and no disk spool.
+- [x] 11 baseline release checks passed. A wider run executed 22 unittest cases with two skips. A separate PostgreSQL 19 rehearsal passed after fixing worker startup and the position of a signed-in assertion.
+- [x] Two accounts, profile confirmation, saved role, worker match, repeated notification claims returning 1 then 0, application versions, DOCX, ICS, export, deletion and account isolation are exercised by tests/workspace_checks.py via tests/postgres_rehearsal.py.
+- [x] 13 Chrome journey cases passed, including six viewport layouts and reduced motion. One alert UI test used mocked responses. Two workspace browser tests passed with a disposable seeded store. Browser runs preceded the final origin cleanup. Repeat them on the release image.
+- [x] Live worker snapshot contained 551 Cloudflare, 309 Palantir and 20 Razorpay jobs. A throwaway profile based on a generated PDF with edited skills produced 38 listings and two plans. The smoke run bookmarked a role, exported ICS, created an application, read the feed and deleted the account. Counts vary over time.
+- [x] Next build, typecheck, lint, pip check and npm audit ran locally. The static export opened under /CareerAgent/, displayed four demo roles and filtered employers to Razorpay. GitHub also built and uploaded the artifact.
+- [ ] Verify fresh Docker startup and CI on Linux. The Windows host lacked Docker. PostgreSQL tests used an isolated native server.
+- [ ] Finish SQLite private API parity. The Next workspace uses PostgreSQL. Flask still owns independent pilot-only screens and private data. Its web discovery, operator tools and metrics need full pixel equivalents.
+- [ ] Verify every source adapter, cross-provider deduplication, freshness and feed approval. Only three live sources were exercised. Remote provider credentials, phone delivery, desktop OS delivery and OAuth callbacks were not tested.
+- [ ] Complete a manual accessibility review, test simultaneous notification claims and delivery failures, and review session handling for phone delivery. Skill confirmations affect the inventory. Re-ranking still uses the confirmed profile.
+- [ ] Complete a hosted pilot, legal review and deployment acceptance. No production release is claimed.
