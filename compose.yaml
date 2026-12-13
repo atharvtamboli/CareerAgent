@@ -77,6 +77,7 @@ services:
       BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
     command: ["gunicorn","--bind","0.0.0.0:5050","--timeout","60","ops.pilot:app"]
     volumes: [pilot:/data]
+    ports: ["127.0.0.1:5050:5050"]
   web:
     build: {context: ., dockerfile: frontend/Dockerfile}
     security_opt: [no-new-privileges:true]
