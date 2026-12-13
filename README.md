@@ -22,16 +22,13 @@ Search by employer, role, city or posting window. Undated jobs are available und
 
 ## Start the full app
 
-Install Docker with Compose v2. From a fresh checkout run
+From the repository root, run this command with Docker Compose v2 to start Flask, FastAPI, the worker, Next.js and PostgreSQL.
 
 ~~~sh
-git clone https://github.com/atharvtamboli/CareerAgent.git
-cd CareerAgent
 docker compose up --build -d
-docker compose ps -a
 ~~~
 
-Open [CareerAgent](http://127.0.0.1:3100) and check [API readiness](http://127.0.0.1:8000/readyz). The migration job should exit successfully. The worker needs internet access and may take several minutes. Check its status with **docker compose logs worker**. Stop with **docker compose down**. Database volumes persist. Compose is configured for local use and remains to be verified on a Docker host.
+Open [CareerAgent](http://127.0.0.1:3100) and check [API readiness](http://127.0.0.1:8000/readyz). The migration job should exit successfully. The worker needs internet access and may take several minutes. Check its status with **docker compose logs worker**. Stop with **docker compose down**. Database volumes persist. Open the [legacy Flask workspace](http://127.0.0.1:5050) for its separate SQLite account and screens.
 
 1. Open **Account** and register with an email and a password of at least 12 characters.
 2. Return to **Journey**. Choose a PDF and select **Find real jobs**. Use **Profile** instead for DOCX or TXT. Correct the suggestions and confirm. The server retains extracted evidence for review. Never upload a résumé to the static demo.
@@ -47,7 +44,7 @@ Use [.env.example](.env.example) as a reference. Keep secrets outside Git. Norma
 | Next.js | 127.0.0.1 port 3100. Browser requests use the same-origin /rest proxy |
 | FastAPI | 127.0.0.1 port 8000. [API docs](http://127.0.0.1:8000/docs) |
 | Worker | No inbound port. Publishes jobs, matches and deadline alerts to PostgreSQL |
-| Flask | Internal port 5050. Legacy SQLite pilot, separate accounts and session |
+| Flask | 127.0.0.1 port 5050. Legacy SQLite pilot, separate accounts and session |
 | PostgreSQL | Internal port 5432. Alembic upgrades on startup |
 
 The SQLite pilot remains available separately with Python 3.11, the API requirements, **python career.py**, **python profile_app.py** and **python phase4.py --watch**. Keep pilot identities separate from PostgreSQL. See [operations](docs/OPERATIONS.md) and [pilot options](docs/PILOT_SETUP.md) for provider setup. Older docs describe the pre-merge frontend.
