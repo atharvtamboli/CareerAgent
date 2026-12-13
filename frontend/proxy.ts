@@ -1,8 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Security headers for pages rendered by Next. Routes proxied to the Flask
-// pilot or the FastAPI service set their own headers and are excluded below.
-// Keep the matcher in step with pilotPaths in next.config.mjs.
 export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const development = process.env.NODE_ENV !== "production";
@@ -36,8 +33,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = {
-  matcher: [
-    "/((?!_next/|rest/|static/|api/|home|job/|applications|coach|discover|calendar|privacy|integrations|gmail|auth/|opportunities|logout|favicon\\.ico).*)",
-  ],
-};
+export const config = { matcher: ["/((?!_next/|rest/|favicon\\.ico).*)"] };
