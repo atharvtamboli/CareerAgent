@@ -171,6 +171,19 @@ def profile(uid=Depends(owner), db=Depends(database)):
     )
 
 
+@router.post("/resumes/review", response_model=Review)
+async def review_pdf(request: Request, response: Response, uid=Depends(owner), db=Depends(database)):
+    from api.bloom.api.resumes import parse_upload
+    from starlette.concurrency import run_in_threadpool
+    if request.headers.get("x-resume-consent") != "1":
+        raise HTTPException(403, "Consent required")
+    throttle(request, "resume")
+    result = await parse_upload(request, response)
+    draft = await run_in_threadpool(review, result.text)
+    await run_in_threadpool(db.execute,"INSERT INTO resume_pending VALUES(%s,%s) ON CONFLICT(owner) DO UPDATE SET evidence=excluded.evidence",(uid,result.text))
+    return draft.model_copy(update={"pages_without_text":result.pages_without_text})
+
+
 @router.post("/me/resume", response_model=Review)
 def resume(
     request: Request,

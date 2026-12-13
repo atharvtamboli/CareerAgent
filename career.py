@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from job_description import clean_lines, description_points, html_text
 
+from api.bloom.providers.jobs import DIRECTORY, BOARDS, fetch_board
 ROOT = Path(__file__).resolve().parent
 SOURCES = {
     "Cloudflare": ("greenhouse", "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"),
@@ -47,6 +48,15 @@ SOURCES = {
     "Paytm": ("lever", "https://api.lever.co/v0/postings/paytm?mode=json"),
     "Zynga Early Careers": ("greenhouse", "https://boards-api.greenhouse.io/v1/boards/zyngaearlycareers/jobs?content=true"),
 }
+
+
+def canonical(name):
+    return "".join(c for c in name.casefold() if c.isalnum())
+
+known = {canonical(name): name for name in SOURCES}
+for board in BOARDS:
+    name = known.setdefault(canonical(board.company),board.company)
+    SOURCES.setdefault(name,("directory",board.endpoint))
 
 
 @dataclass(frozen=True)
@@ -111,6 +121,22 @@ def normalize(kind, payload):
 
 def fetch_http(item):
     company, (kind, url) = item
+    if kind == "directory":
+        import anyio, httpx
+        async def collect():
+            jobs = {}
+            async with httpx.AsyncClient(timeout=10,trust_env=False) as client:
+                for board in BOARDS:
+                    if canonical(board.company) != canonical(company):
+                        continue
+                    for job in await fetch_board(client,board):
+                        key = hashlib.sha256(job.url.split("?")[0].encode()).hexdigest()
+                        jobs[key] = Posting(job.title,job.location,job.url,", ".join(job.skills),{"published_at":job.posted_at.isoformat() if job.posted_at else None})
+            return jobs
+        try:
+            return company, anyio.run(collect), None
+        except Exception as error:
+            return company, {}, type(error).__name__
     class SameHostRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             target=urlsplit(newurl)
@@ -181,9 +207,12 @@ def initialize(db):
                  "CommerceIQ":"Software","Konovo":"Quality and healthcare","Glance":"Design and software",
                  "G-P":"Product and analytics","Zeta":"Product and fintech","Paytm":"Product and finance",
                  "Zynga Early Careers":"Design and games"}
+        for name,urls in DIRECTORY.items():
+            if canonical(name) not in known:
+                db.execute("INSERT OR IGNORE INTO source_registry VALUES(?,?,?,?,?,?)",(name,"link-only",urls[0],urls[0],"General","Careers link only"))
         for company,(kind,endpoint) in registered_sources(db).items():
             slug = urlsplit(endpoint).path.rstrip("/").split("/")[-1] if kind != "greenhouse" else urlsplit(endpoint).path.split("/")[-2]
-            careers = {"greenhouse":"https://job-boards.greenhouse.io/","lever":"https://jobs.lever.co/",
+            careers = DIRECTORY[company][0] if kind=="directory" else {"greenhouse":"https://job-boards.greenhouse.io/","lever":"https://jobs.lever.co/",
                        "ashby":"https://jobs.ashbyhq.com/"}[kind]+slug
             db.execute("INSERT OR IGNORE INTO source_registry VALUES(?,?,?,?,?,?)",
                        (company,kind,endpoint,careers,focus.get(company,"General"),"Public feed; hosted reuse review pending"))
