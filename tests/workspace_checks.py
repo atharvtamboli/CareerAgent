@@ -1,4 +1,6 @@
 import secrets
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 
 def exercise(t, c):
@@ -105,7 +107,18 @@ def exercise(t, c):
             },
         )
     t.assertTrue(any(a["company"] == "JourneyTest" for a in c.get(p + "alerts").json()))
-    t.assertEqual(c.post(p + "watch/claim").json()["count"], 1)
+    t.assertTrue(any(a["company"] == "JourneyTest" for a in c.get(p + "watch/history").json()))
+    gate = Barrier(2, timeout=10)
+
+    def claim_notification():
+        gate.wait()
+        response = c.post(p + "watch/claim")
+        t.assertEqual(response.status_code, 200, response.text)
+        return response.json()["count"]
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        claims = [workers.submit(claim_notification) for _ in range(2)]
+        t.assertEqual(sorted(claim.result(timeout=15) for claim in claims), [0, 1])
     t.assertEqual(c.post(p + "watch/claim").json()["count"], 0)
     t.assertIn("20270103", c.get(p + "calendar.ics").text)
     r = c.post(p + "applications", json=role)
@@ -150,6 +163,8 @@ def exercise(t, c):
     t.assertEqual(c.get(p + "journey").status_code, 401)
     bob = register("bob")
     t.assertEqual(c.get(p + "watch").json(), {})
+    t.assertEqual(c.get(p + "watch/history").json(), [])
+    t.assertEqual(c.post(p + "watch/claim").json(), {"count": 0})
     t.assertTrue(c.get(p + "preferences").json()["matches"])
     t.assertEqual(c.delete(p + "imports").status_code, 200)
     t.assertEqual(c.get("/api/v1/billing/orders").json(), [])
