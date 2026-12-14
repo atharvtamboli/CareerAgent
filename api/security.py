@@ -99,8 +99,13 @@ def install(app):
             max_breadcrumbs=0,
         )
     hosted = production(os.getenv("CAREER_SESSION_SECRET"))
-    if hosted and not os.getenv("DATABASE_URL", "").startswith("postgresql+asyncpg://"):
+    database_url = os.getenv("DATABASE_URL", "")
+    if hosted and not database_url.startswith("postgresql+asyncpg://"):
         raise RuntimeError("Production requires PostgreSQL")
+    if hosted and ":localdemo@" in database_url:
+        raise RuntimeError(
+            "Production requires a POSTGRES_PASSWORD other than localdemo"
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -144,6 +149,8 @@ def install(app):
             }
         )
         if hosted:
-            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            response.headers["Strict-Transport-Security"] = (
+                "max-age=31536000; includeSubDomains"
+            )
         audit(rid, request.method, response.status_code)
         return response

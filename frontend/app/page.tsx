@@ -1,6 +1,7 @@
 "use client";
 
 import { Bookmark, ChevronDown, LayoutGrid } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Crossing, UploadScene } from "@/components/Journey";
 import { Dashboard } from "@/components/Dashboard";
@@ -11,6 +12,7 @@ import { demoClient, type Stage } from "@/lib/career-client";
 import type { CareerData, SkillState } from "@/lib/types";
 
 export default function Home() {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>("idle");
   const [file, setFile] = useState<File>();
   const [live, setLive] = useState(false);
@@ -82,7 +84,7 @@ export default function Home() {
     show("upload");
   }
   function openDashboard(onlySaved: boolean) {
-    if(stage==="idle" || stage==="file_selected"){location.assign(onlySaved?"/studio/roles":"/matches");return;}
+    if(stage==="idle" || stage==="file_selected"){router.push(onlySaved?"/studio/roles":"/matches");return;}
     setSavedOnly(onlySaved);
     if (live) return;
     run.current++;
@@ -159,7 +161,7 @@ export default function Home() {
                     <span>Profile</span>
                     <ChevronDown size={16} />
                   </button>
-                ) : <button onClick={()=>location.assign("/profile")}>Profile</button>}
+                ) : <button onClick={()=>router.push("/profile")}>Profile</button>}
               </>
             )}
           </nav>

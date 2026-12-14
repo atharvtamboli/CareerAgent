@@ -10,9 +10,18 @@ from typing import Literal
 from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
 from pydantic import Field
-from gmail_integration import fetch, SCOPE
-from integrations import parse_import
-from api.workspace import Input, database, owner, digest, throttle, issue_session
+from pilot.gmail_integration import fetch, SCOPE
+from pilot.integrations import parse_import
+from api.workspace import (
+    Input,
+    database,
+    owner,
+    digest,
+    session_cookie,
+    session_digest,
+    throttle,
+    issue_session,
+)
 
 router = APIRouter(prefix="/api/v1/connections")
 lock = Lock()
@@ -28,7 +37,7 @@ def cleanup():
 
 
 def sid(request):
-    return digest(request.cookies.get("career", ""))
+    return session_digest(request)
 
 
 def configuration(kind):
@@ -61,11 +70,10 @@ def start(
     response: Response,
     db=Depends(database),
 ):
-    throttle(request, "oauth")
     client, _, callback = configuration(kind)
-    uid = (
-        owner(request, db) if kind == "gmail" or request.cookies.get("career") else None
-    )
+    signed_in = kind == "gmail" or request.cookies.get(session_cookie())
+    uid = owner(request, db) if signed_in else None
+    throttle(request, "oauth", str(uid) if uid else "", uid is None)
     state = secrets.token_urlsafe(32)
     browser = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
@@ -209,7 +217,7 @@ ROOT = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 @router.post("/gmail/search")
 def search(body: Search, request: Request, uid=Depends(owner)):
     token = grant(request, uid)
-    throttle(request, "mail")
+    throttle(request, "mail", str(uid), False)
     try:
         rows = fetch(
             ROOT + "?" + urlencode(dict(q=body.query, maxResults=10)), token=token
@@ -228,7 +236,7 @@ class Selection(Approval):
 @router.post("/gmail/preview")
 def preview(body: Selection, request: Request, uid=Depends(owner)):
     token = grant(request, uid)
-    throttle(request, "mail")
+    throttle(request, "mail", str(uid), False)
     try:
         raw = fetch(ROOT + "/" + body.message_id + "?format=raw", token=token)["raw"]
         return parse_import(

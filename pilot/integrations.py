@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from flask import abort, g, redirect, render_template, request, session, url_for
 from core.matching import eligibility
-from phase4 import deadline_for, PILOT_TZ
+from pilot.phase4 import deadline_for, PILOT_TZ
 
 PREVIEW_LIFETIME = 24 * 60 * 60
 
@@ -123,7 +123,7 @@ def register_integrations(app, dbpath):
         if request.method == "POST":
             action = request.form.get("action")
             if action == "revoke":
-                from gmail_integration import disconnect
+                from pilot.gmail_integration import disconnect
                 with g.db:
                     disconnect()
                     remove_imports(g.db,owner)

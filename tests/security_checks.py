@@ -17,6 +17,32 @@ class Policy(unittest.TestCase):
         ):
             with self.assertRaises(RuntimeError):
                 create_api(Path("unused"))
+        with patch.dict(
+            os.environ,
+            CAREER_SESSION_SECRET=secrets.token_hex(32),
+            DATABASE_URL="postgresql+asyncpg://career:localdemo@db/career",
+        ):
+            with self.assertRaises(RuntimeError):
+                create_api(Path("unused"))
+
+    @patch.dict(os.environ, CAREER_ENV="production", CAREER_SESSION_SECRET="", DATABASE_URL="")
+    def test_production_surface(self):
+        # Development conveniences stay off when the API is hosted.
+        with patch.dict(
+            os.environ,
+            CAREER_SESSION_SECRET=secrets.token_hex(32),
+            DATABASE_URL="postgresql+asyncpg://career:" + secrets.token_hex(8) + "@db/career",
+        ):
+            app = create_api(Path("missing"))
+        self.assertIsNone(app.openapi_url)
+        self.assertIsNone(app.docs_url)
+        from api.workspace import session_cookie
+
+        self.assertEqual(session_cookie(), "__Host-career")
+        self.assertEqual(
+            [p for p in (getattr(r, "path", "") for r in app.routes) if p in ("/docs", "/redoc", "/openapi.json")],
+            [],
+        )
 
     def test_policy(self):
         with TestClient(create_api(Path("missing"))) as c:

@@ -1,2 +1,7 @@
+import { sectionTitle } from "@/lib/sections";
 import Workspace from "../studio/workspace";
-export default function Page(){return <Workspace section={["learning-plans"]}/>;}
+
+export const metadata = { title: sectionTitle("learning-plans") };
+export default function Page() {
+  return <Workspace section={["learning-plans"]} />;
+}

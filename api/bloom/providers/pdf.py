@@ -53,7 +53,10 @@ def extract_pdf(data: bytes) -> ExtractedResume:
 
 if __name__ == "__main__":
     import sys, json
+    from core.sandbox import limit_child
 
+    # anyio.run_process has no preexec hook, so the worker caps itself first.
+    limit_child()
     try:
         result = extract_pdf(sys.stdin.buffer.read())
         payload = result.model_dump()

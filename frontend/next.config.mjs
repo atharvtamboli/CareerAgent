@@ -1,5 +1,6 @@
 import path from "node:path";
 export default {
+  poweredByHeader: false,
   turbopack: { root: path.resolve(process.cwd(), "..") },
   async rewrites() {
     const api = process.env.CAREER_API_ORIGIN || "http://127.0.0.1:8000";

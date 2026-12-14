@@ -1,3 +1,5 @@
+> Archived integration-era record (December 2026). Current status: [FEATURE_PARITY.md](../FEATURE_PARITY.md), [MIGRATION_NOTES.md](../MIGRATION_NOTES.md), [HANDOFF.md](../HANDOFF.md).
+
 # Feature inventory and parity gates
 
 A = JobBloom d893b5c. B = CareerAgent 456f391. Actions record the merge decisions. The evidence checklist below distinguishes verified behavior from remaining work. Paths are relative to the respective checkout.

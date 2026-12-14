@@ -4,6 +4,10 @@
 .live-results .columns > * {
   min-width: 0;
 }
+/* WCAG 2.5.8: plain links in the alert rows reach a 24 px pointer target. */
+.live-results .flex > a:not(.action) {
+  padding-block: 4px;
+}
 .dashboard {
   background: linear-gradient(#a7e2ff 0, #e1f5ef 280px, #f3f4d9 800px);
   min-height: 100svh;

@@ -4,7 +4,7 @@ Decision (7 December 2026): local pilot first, Gmail OAuth and local AI, hosted 
 
 ## Local AI
 
-Install an Ollama model that fits the laptop's memory. Disable Ollama cloud features using `OLLAMA_NO_CLOUD=1` in the Ollama server environment and restart it. Verify its log reports `Ollama cloud disabled: true`. Set `CAREER_LOCAL_MODEL` to an installed local model name and `CAREER_LOCAL_AI_CONFIRMED=1` in the terminal running `profile_app.py` only after confirming that local configuration. The optional coach calls the fixed loopback endpoint only, with bounded prompts and a per-request consent checkbox. The answer is a draft with the supplied evidence shown alongside it. Matching, eligibility and application tracking remain deterministic. A live model trial and independent groundedness evaluation remain required. See https://docs.ollama.com/faq for local-only configuration.
+Install an Ollama model that fits the laptop's memory. Disable Ollama cloud features using `OLLAMA_NO_CLOUD=1` in the Ollama server environment and restart it. Verify its log reports `Ollama cloud disabled: true`. Set `CAREER_LOCAL_MODEL` to an installed local model name and `CAREER_LOCAL_AI_CONFIRMED=1` in the terminal running `python -m pilot.profile_app` only after confirming that local configuration. The optional coach calls the fixed loopback endpoint only, with bounded prompts and a per-request consent checkbox. The answer is a draft with the supplied evidence shown alongside it. Matching, eligibility and application tracking remain deterministic. A live model trial and independent groundedness evaluation remain required. See https://docs.ollama.com/faq for local-only configuration.
 
 ## Gmail OAuth
 
@@ -24,13 +24,13 @@ An operator can remove the cache database after stopping the app if local histor
 
 ## 72-hour pilot soak
 
-Run `python profile_app.py` and `python phase4.py --watch` in separate terminals. Record start/end time and each source status, worker restart, source failure, recovery, notification duplicates and deadline correctness. Keep the laptop awake. Do not count a fixture test as 72 hours of field operation. Invite 10-20 consenting students from different branches and batches only after local privacy and accuracy checks pass. Collect independent relevance judgments and missed eligible postings without sharing private CVs.
+Run `python -m pilot.profile_app` and `python -m pilot.phase4 --watch` in separate terminals. Record start/end time and each source status, worker restart, source failure, recovery, notification duplicates and deadline correctness. Keep the laptop awake. Do not count a fixture test as 72 hours of field operation. Invite 10-20 consenting students from different branches and batches only after local privacy and accuracy checks pass. Collect independent relevance judgments and missed eligible postings without sharing private CVs.
 
 ## Hosted and commercial release
 
 Hosting choice is deferred until local pilot results. Target one web service, one worker and managed PostgreSQL with owner isolation, HTTPS, encrypted backups, recovery and retention controls. SQLite is still the local backend. A PostgreSQL adapter/migration and production identity review must pass on an isolated copy before deployment.
 
-Commercial pricing remains an experiment. Run `python pilot_metrics.py` for the aggregate local snapshot, or `python pilot_metrics.py --monthly-cost-inr 500` to model cost per registered student using an explicitly supplied hypothetical monthly cost. Record per-student source requests, model runtime, storage, hosting, support and eligible matches; use real pilot measurements before setting a price. The proposed INR 99/month is a hypothesis. Billing, refunds, entitlements, payment-provider approval and source redistribution permission are release gates, not active payment features. No paid external resource has been created.
+Commercial pricing remains an experiment. Run `python -m pilot.pilot_metrics` for the aggregate local snapshot, or `python -m pilot.pilot_metrics --monthly-cost-inr 500` to model cost per registered student using an explicitly supplied hypothetical monthly cost. Record per-student source requests, model runtime, storage, hosting, support and eligible matches; use real pilot measurements before setting a price. The proposed INR 99/month is a hypothesis. Billing, refunds, entitlements, payment-provider approval and source redistribution permission are release gates, not active payment features. No paid external resource has been created.
 
 ## Remaining acceptance checklist
 
@@ -59,8 +59,8 @@ Check the extracted text and academic dates before confirming the profile.
 
 Stop the web app and collection worker first to keep the three stores consistent.
 Create a backup in a new directory on a private volume with
-`python pilot_backup.py . PATH_TO_NEW_BACKUP`.
-Rehearse recovery with `python pilot_backup.py PATH_TO_NEW_BACKUP PATH_TO_NEW_REHEARSAL`.
+`python -m pilot.pilot_backup . PATH_TO_NEW_BACKUP`.
+Rehearse recovery with `python -m pilot.pilot_backup PATH_TO_NEW_BACKUP PATH_TO_NEW_REHEARSAL`.
 The helper uses SQLite's backup API and runs an integrity check on each copy.
 The output includes any existing catalogue and search stores plus the required profile store.
 For real recovery, keep the old stores separately and move the verified copies into the stopped pilot's data directory.

@@ -37,7 +37,7 @@ export default async function OpeningPage(
       {opening.last_seen && <p>Last seen in employer feed {opening.last_seen}</p>}
       {opening.employer_url && <p><a href={opening.employer_url} rel="noopener noreferrer">View employer listing</a></p>}
       <p><Link href={"/studio/job?"+new URLSearchParams({company,jid:job_id})}>Save, practice or prepare application</Link></p><h2>Job description</h2>
-      <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{opening.description || "No description available."}</p>
+      <p className="prewrap">{opening.description || "No description available."}</p>
     </main>
   );
 }

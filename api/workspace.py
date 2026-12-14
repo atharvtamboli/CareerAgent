@@ -26,12 +26,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from psycopg import sql
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from applications import make_kit
-from integrations import parse_import
+from pilot.applications import make_kit
+from pilot.integrations import parse_import
 from core.matching import rank_jobs, eligibility, requirement_evidence
 from core.privacy import OWNER_TABLES, CHILDREN
 from core.resume_profile import FIELDS
 from api.extraction import review, Review
+from core.sandbox import limit_child
 
 router = APIRouter(prefix="/api/v1")
 
@@ -55,35 +56,63 @@ def database(request: Request):
         yield db
 
 
-def throttle(request, kind, identity=""):
-    """Bound attempts per client address and, when given, per target identity.
+# Attempts per minute. Anonymous callers share the address bucket, so it is a
+# ceiling against spraying rather than a per-user quota; the identity bucket is
+# the tight limit and is keyed by account id (signed in) or e-mail (sign-in).
+ADDRESS_LIMIT = 60
+IDENTITY_LIMIT = 15
 
-    The address is whatever uvicorn reports. Behind a proxy set FORWARDED_ALLOW_IPS
-    to that proxy so the real client address is used; otherwise every caller shares
-    one bucket. The identity bucket keeps brute force bounded even then.
+
+def throttle(request, kind, identity="", per_address=True):
+    """Bound attempts per target identity and, for anonymous calls, per address.
+
+    Signed-in calls pass the account id as identity and per_address=False, so one
+    client cannot exhaust a bucket shared by everyone behind the same proxy. The
+    address is whatever uvicorn reports: behind a reverse proxy set
+    FORWARDED_ALLOW_IPS to that proxy so the real client address is used.
     """
-    host = request.client.host if request.client else "unknown"
-    keys = [digest(kind + ":ip:" + host)]
+    keys = []
+    if per_address:
+        host = request.client.host if request.client else "unknown"
+        keys.append((digest(kind + ":ip:" + host), ADDRESS_LIMIT))
     if identity:
-        keys.append(digest(kind + ":id:" + identity))
+        keys.append((digest(kind + ":id:" + identity), IDENTITY_LIMIT))
     with request.app.state.limits.connection() as db:
         db.execute("DELETE FROM rate_limits WHERE expires<now()")
-        attempts = [
-            db.execute(
+        for key, limit in keys:
+            attempts = db.execute(
                 """INSERT INTO rate_limits VALUES(%s,1,now()+interval '1 minute')
                 ON CONFLICT(bucket) DO UPDATE SET attempts=rate_limits.attempts+1 RETURNING attempts""",
                 (key,),
             ).fetchone()["attempts"]
-            for key in keys
-        ]
-    if max(attempts) > 15:
-        raise HTTPException(429, "Try again in a minute")
+            if attempts > limit:
+                raise HTTPException(429, "Try again in a minute")
+
+
+def session_cookie():
+    """Cookie name. The __Host- prefix needs Secure and Path=/, so production only."""
+    return "__Host-career" if os.getenv("CAREER_ENV") == "production" else "career"
+
+
+def session_digest(request):
+    return digest(request.cookies.get(session_cookie(), ""))
+
+
+def clear_session(response):
+    """Browsers ignore a __Host- deletion unless it is also marked Secure."""
+    response.delete_cookie(
+        session_cookie(),
+        path="/",
+        secure=os.getenv("CAREER_ENV") == "production",
+        httponly=True,
+        samesite="lax",
+    )
 
 
 def owner(request: Request, db=Depends(database)):
     row = db.execute(
         "SELECT owner FROM sessions WHERE digest=%s AND expires>now()",
-        (digest(request.cookies.get("career", "")),),
+        (session_digest(request),),
     ).fetchone()
     if not row:
         raise HTTPException(401, "Sign in")
@@ -135,15 +164,16 @@ def issue_session(request, response, db, uid):
     token = secrets.token_urlsafe(40)
     db.execute(
         "DELETE FROM sessions WHERE expires<now() OR digest=%s",
-        (digest(request.cookies.get("career", "")),),
+        (session_digest(request),),
     )
     db.execute(
         "INSERT INTO sessions VALUES(%s,%s,now()+interval '8 hours')",
         (digest(token), uid),
     )
     response.set_cookie(
-        "career",
+        session_cookie(),
         token,
+        path="/",
         secure=os.getenv("CAREER_ENV") == "production",
         httponly=True,
         samesite="lax",
@@ -155,9 +185,9 @@ def issue_session(request, response, db, uid):
 def logout(request: Request, response: Response, db=Depends(database)):
     db.execute(
         "DELETE FROM sessions WHERE digest=%s",
-        (digest(request.cookies.get("career", "")),),
+        (session_digest(request),),
     )
-    response.delete_cookie("career")
+    clear_session(response)
     return {"signed_out": True}
 
 
@@ -180,7 +210,7 @@ async def review_pdf(
 
     if request.headers.get("x-resume-consent") != "1":
         raise HTTPException(403, "Consent required")
-    await run_in_threadpool(throttle, request, "resume")
+    await run_in_threadpool(throttle, request, "resume", str(uid), False)
     result = await parse_upload(request, response)
     draft = await run_in_threadpool(review, result.text)
     await run_in_threadpool(
@@ -201,7 +231,7 @@ def resume(
 ):
     if not consent:
         raise HTTPException(403, "Consent required")
-    throttle(request, "resume")
+    throttle(request, "resume", str(uid), False)
     ext = Path(file.filename or "").suffix.lower()
     raw = file.file.read(2097153)
     if len(raw) > 2097152:
@@ -210,16 +240,13 @@ def resume(
         raise HTTPException(415)
     try:
         evidence = subprocess.run(
-            [
-                sys.executable,
-                str(Path(__file__).resolve().parents[1] / "profile_app.py"),
-                "--extract",
-                "cv" + ext,
-            ],
+            [sys.executable, "-m", "pilot.profile_app", "--extract", "cv" + ext],
             input=raw,
             capture_output=True,
             check=True,
             timeout=20,
+            cwd=str(Path(__file__).resolve().parents[1]),
+            preexec_fn=limit_child,
         ).stdout.decode()
     except subprocess.SubprocessError:
         raise HTTPException(422, "Unable to read resume")
@@ -613,7 +640,7 @@ def privacy(
     uid=Depends(owner),
     db=Depends(database),
 ):
-    throttle(request, "privacy")
+    throttle(request, "privacy", str(uid), False)
     account = db.execute(
         "SELECT * FROM accounts WHERE id=%s FOR UPDATE", (uid,)
     ).fetchone()
@@ -624,7 +651,7 @@ def privacy(
             raise HTTPException(422)
         db.execute("INSERT INTO deleted_accounts VALUES(%s)", (uid,))
         db.execute("DELETE FROM accounts WHERE id=%s", (uid,))
-        response.delete_cookie("career")
+        clear_session(response)
         return {"deleted": True}
     result = {"email": account["email"]}
     result["purchases"] = db.execute(
@@ -656,11 +683,11 @@ class Practice(Role):
 def practice(
     body: Practice, request: Request, uid=Depends(owner), db=Depends(database)
 ):
-    from coach import skill_evidence
-    from ai_gateway import coach_response, enabled
-    from job_description import description_points
+    from pilot.coach import skill_evidence
+    from pilot.ai_gateway import coach_response, enabled
+    from pilot.job_description import description_points
 
-    throttle(request, "coach")
+    throttle(request, "coach", str(uid), False)
     p = profile(uid, db)
     if not p["confirmed"]:
         raise HTTPException(409, "Confirm your profile")
@@ -794,7 +821,7 @@ class Source(Input):
 
 @router.post("/sources/refresh")
 def refresh(body: Source, uid=Depends(owner), db=Depends(database)):
-    from career import SOURCES
+    from pilot.career import SOURCES
 
     if str(uid) not in os.getenv("CAREER_OPERATOR_IDS", "").split(","):
         raise HTTPException(403)
@@ -852,7 +879,7 @@ def watch(uid=Depends(owner), db=Depends(database)):
 
 @router.put("/me/watch")
 def update_watch(body: Watch, uid=Depends(owner), db=Depends(database)):
-    from career import SOURCES
+    from pilot.career import SOURCES
 
     if set(body.companies) - SOURCES.keys():
         raise HTTPException(422, "Unknown company")
@@ -917,7 +944,7 @@ def accepts(job, p):
 
 def listing(row):
     from api.bloom.providers.jobs import EARLY
-    from career import SOURCES
+    from pilot.career import SOURCES
 
     return dict(
         title=row["title"],
@@ -933,14 +960,18 @@ def listing(row):
 
 @router.get("/jobs/directory")
 def directory():
-    from career import DIRECTORY, SOURCES
+    from pilot.career import DIRECTORY, SOURCES
 
     return {**dict.fromkeys(SOURCES, []), **DIRECTORY}
 
 
+# The public feed is unauthenticated: bound the response instead of the caller.
+FEED_LIMIT = 3000
+
+
 @router.get("/jobs/feed")
 def feed(request: Request):
-    from career import SOURCES
+    from pilot.career import SOURCES
     import sqlite3
     from contextlib import closing
 
@@ -948,7 +979,8 @@ def feed(request: Request):
     if pool:
         with pool.connection() as db:
             rows = db.execute(
-                "SELECT company,title,location,url,posted_at FROM catalogue_jobs WHERE active ORDER BY posted_at DESC NULLS LAST,company,id"
+                "SELECT company,title,location,url,posted_at FROM catalogue_jobs WHERE active ORDER BY posted_at DESC NULLS LAST,company,id LIMIT %s",
+                (FEED_LIMIT,),
             ).fetchall()
     else:
         try:
@@ -959,8 +991,11 @@ def feed(request: Request):
                 )
             ) as db:
                 db.row_factory = sqlite3.Row
-                rows = db.execute("""SELECT company,title,location,url,json_extract(data,'$.published_at') AS posted_at
-                FROM jobs LEFT JOIN job_metadata USING(company,id) WHERE active=1 ORDER BY posted_at DESC,company,id""").fetchall()
+                rows = db.execute(
+                    """SELECT company,title,location,url,json_extract(data,'$.published_at') AS posted_at
+                FROM jobs LEFT JOIN job_metadata USING(company,id) WHERE active=1 ORDER BY posted_at DESC,company,id LIMIT ?""",
+                    (FEED_LIMIT,),
+                ).fetchall()
         except sqlite3.Error:
             raise HTTPException(503, "Run the catalogue worker first")
     return dict(
@@ -994,7 +1029,7 @@ def progress(body: Progress, uid=Depends(owner), db=Depends(database)):
 @router.get("/me/journey")
 def journey(uid=Depends(owner), db=Depends(database)):
     import re
-    from learning_resources import RESOURCES
+    from pilot.learning_resources import RESOURCES
 
     p = profile(uid, db)
     if not p["confirmed"]:

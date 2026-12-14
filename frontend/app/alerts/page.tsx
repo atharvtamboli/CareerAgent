@@ -97,7 +97,7 @@ export default function Alerts() {
   const employers = Object.keys(careers).length ? Object.keys(careers) : feed?.companies || [];
   const visibleEmployers = employers.filter(name => name.toLowerCase().includes(companyQuery.trim().toLowerCase()));
   const inputStyle = "block w-full rounded border p-2 bg-white";
-  return <main className="dashboard live-results">
+  return <main id="main" className="dashboard live-results">
     <Link href="/">← JobBloom home</Link>
     <h1>Job alerts</h1>
     <details className="my-3"><summary>Phone and background alerts</summary>

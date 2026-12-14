@@ -7,9 +7,9 @@ from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 import httpx, psycopg
 from psycopg.rows import dict_row
-from career import SOURCES, fetch
+from pilot.career import SOURCES, fetch
 from core.matching import rank_jobs
-from phase4 import deadline_for
+from pilot.phase4 import deadline_for
 
 
 def retrieve(company):

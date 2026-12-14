@@ -15,10 +15,11 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
-from job_description import clean_lines, description_points, html_text
+from pilot.job_description import clean_lines, description_points, html_text
+from core.sandbox import limit_child
 
 from api.bloom.providers.jobs import DIRECTORY, BOARDS, fetch_board
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
     "Cloudflare": ("greenhouse", "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"),
     "Palantir": ("lever", "https://api.lever.co/v0/postings/palantir?mode=json"),
@@ -160,8 +161,9 @@ def fetch(item):
     """Enforce a wall-clock bound, including DNS and slow responses."""
     company, (kind, url) = item
     try:
-        result = subprocess.run([sys.executable, str(ROOT / "career.py"), "--fetch", company, kind, url],
-                                capture_output=True, timeout=45, check=True)
+        result = subprocess.run([sys.executable, "-m", "pilot.career", "--fetch", company, kind, url],
+                                capture_output=True, timeout=45, check=True, cwd=str(ROOT),
+                                preexec_fn=limit_child)
         payload = json.loads(result.stdout)
         return company, {key: Posting(**value) for key, value in payload["jobs"].items()}, payload["error"]
     except subprocess.TimeoutExpired:
@@ -368,6 +370,6 @@ if __name__ == "__main__":
         sys.stdout.buffer.write(json.dumps({"jobs":{key:asdict(value) for key,value in jobs.items()},"error":error}).encode("utf-8"))
         sys.exit(0)
     status = refresh()
-    from retrieval import index_vectors
+    from pilot.retrieval import index_vectors
     print("New public vectors:", index_vectors(ROOT / "career.sqlite"), flush=True)
     sys.exit(status)

@@ -10,10 +10,10 @@ from pathlib import Path
 
 from flask import abort, g, redirect, render_template, request, session, url_for
 
-from career import initialize, refresh, has_pending, stale_sources
+from pilot.career import initialize, refresh, has_pending, stale_sources
 from core.matching import rank_jobs
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 PILOT_TZ = timezone(timedelta(hours=5, minutes=30))
 MONTHS = {name[:3].lower(): index for index, name in enumerate(
     "January February March April May June July August September October November December".split(), 1)}
@@ -303,17 +303,17 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.interval_minutes < 15:
         parser.error("Use an interval of at least 15 minutes.")
-    from profile_app import create_app
+    from pilot.profile_app import create_app
     create_app()
     next_refresh = 0
     while True:
         try:
-            from retrieval import index_profiles
+            from pilot.retrieval import index_profiles
             changed_profiles=index_profiles(ROOT / "profiles.sqlite")
             due = time.time() >= next_refresh
             if due or changed_profiles or has_pending(ROOT / "career.sqlite"):
                 def collect(path):
-                    from retrieval import index_vectors
+                    from pilot.retrieval import index_vectors
                     partial=refresh(path,enqueue=due)
                     print("New public vectors:",index_vectors(path),flush=True)
                     return partial

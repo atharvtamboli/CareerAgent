@@ -47,7 +47,7 @@ def tavily_search(query, key):
     now = datetime.now(timezone.utc)
     day, month = now.date().isoformat(), now.strftime("%Y-%m")
     normalized = " ".join(query.casefold().split())
-    path = Path(os.environ.get("PILOT_DATA") or Path(__file__).resolve().parent) / "search.sqlite"
+    path = Path(os.environ.get("PILOT_DATA") or Path(__file__).resolve().parents[1]) / "search.sqlite"
 
     with closing(sqlite3.connect(path, timeout=10)) as db:
         db.executescript("""

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from contextlib import closing
 from time import monotonic
+from core.sandbox import limit_child
 
 
 class OCRUnavailable(ValueError):
@@ -51,6 +52,7 @@ def scanned_page_text(data, indexes, deadline):
                     timeout=min(5, remaining),
                     check=True,
                     env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+                    preexec_fn=limit_child,
                 )
             except FileNotFoundError as exc:
                 raise OCRUnavailable("Tesseract is unavailable") from exc

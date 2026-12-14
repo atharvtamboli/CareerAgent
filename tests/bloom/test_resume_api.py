@@ -33,6 +33,11 @@ async def test_health_and_openapi(client):
     assert content["multipart/form-data"]["schema"]["required"] == ["file"]
 
 
+async def test_extract_hidden_in_production(client, pdf, monkeypatch):
+    monkeypatch.setenv("CAREER_ENV", "production")
+    assert_error(await upload(client, pdf("Synthetic Student")), 404, "not_found")
+
+
 async def test_pages_in_order_and_private_response(client, pdf, caplog):
     caplog.set_level(logging.INFO)
     response = await upload(

@@ -1,5 +1,8 @@
 "use client";
 import { useState, useEffect, FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { labels } from "@/lib/sections";
 import type { components } from "../../lib/api";
 const inputLabels: Record<string, string> = {
   resume: "R�sum�",
@@ -55,25 +58,6 @@ type Data = {
   requirements?: { message: string }[];
   versions?: Version[];
   application?: Entry;
-};
-const labels: Fields = {
-  profile: "My profile",
-  matches: "My matches",
-  openings: "Open roles",
-  job: "Role details",
-  roles: "Saved and dismissed",
-  applications: "Applications",
-  kit: "Application kit",
-  calendar: "Calendar",
-  "learning-plans": "Practice",
-  imports: "Private inbox",
-  privacy: "Privacy",
-  sources: "Sources",
-  alerts: "Alerts",
-  preferences: "Alert preferences",
-  revisions: "Profile history",
-  account: "Your workspace",
-  billing: "Practice export",
 };
 const nav = [
   "openings",
@@ -184,7 +168,7 @@ function Consent({ children }: { children: React.ReactNode }) {
 }
 function External({ url }: { url?: string }) {
   return url?.startsWith("https://") ? (
-    <a href={url} rel="noreferrer" target="_blank">
+    <a className="external" href={url} rel="noreferrer" target="_blank">
       Employer listing ↗
     </a>
   ) : null;
@@ -217,16 +201,6 @@ export default function Workspace({ section }: { section: string[] }) {
   const page = Object.prototype.hasOwnProperty.call(labels, sectionName)
     ? sectionName
     : "missing";
-  const [data, setData] = useState<Data>({});
-  const [error, setError] = useState(""),
-    [note, setNote] = useState(""),
-    [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<components["schemas"]["Review"]>();
-  const [messages, setMessages] = useState<string[]>([]);
-  const [preview, setPreview] = useState<Fields>();
-
-  const role = { company: data.job?.company, job_id: data.job?.id };
   const kitPath = "me/applications/" + encode(first || "");
   const endpoint: Fields = {
     profile: "me/profile",
@@ -248,13 +222,25 @@ export default function Workspace({ section }: { section: string[] }) {
   const path = Object.prototype.hasOwnProperty.call(endpoint, page)
     ? endpoint[page]
     : undefined;
+  const [data, setData] = useState<Data>({});
+  const [error, setError] = useState(""),
+    [note, setNote] = useState(""),
+    [loading, setLoading] = useState(Boolean(path)),
+    [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<components["schemas"]["Review"]>();
+  const [messages, setMessages] = useState<string[]>([]);
+  const [preview, setPreview] = useState<Fields>();
+  const router = useRouter();
+  const params = useSearchParams();
+  const search = params.toString();
+  const [generation, setGeneration] = useState(0);
+  const refresh = () => setGeneration((g) => g + 1);
+
+  const role = { company: data.job?.company, job_id: data.job?.id };
   useEffect(() => {
     let active = true;
-    if (!path) {
-      setLoading(false);
-      return;
-    }
-    api<Data | Entry[]>(path + window.location.search)
+    if (!path) return;
+    api<Data | Entry[]>(path + (search ? "?" + search : ""))
       .then((result) => {
         if (active) setData(Array.isArray(result) ? { items: result } : result);
       })
@@ -267,7 +253,7 @@ export default function Workspace({ section }: { section: string[] }) {
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, search, generation]);
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setError("");
@@ -297,7 +283,7 @@ export default function Workspace({ section }: { section: string[] }) {
       void run(() => fn(values(form), form, action));
     };
   }
-  const go = (page: string) => location.assign(link(page));
+  const go = (page: string) => router.push(link(page));
   function connect(kind: string) {
     return run(async () => {
       const r = await api<{ url: string }>(
@@ -314,27 +300,27 @@ export default function Workspace({ section }: { section: string[] }) {
   return (
     <main id="main" className="studio">
       <nav aria-label="Workspace">
-        <a className="wordmark" href="/">
+        <Link className="wordmark" href="/">
           JobBloom
-        </a>
+        </Link>
         {page !== "account" &&
           nav.map((n) => (
-            <a
+            <Link
               key={n}
               aria-current={page === n ? "page" : undefined}
               href={link(n)}
             >
               {labels[n]}
-            </a>
+            </Link>
           ))}
         {page !== "account" && (
           <details>
             <summary>More</summary>
             <div>
               {more.map((n) => (
-                <a href={link(n)} key={n}>
+                <Link href={link(n)} key={n}>
                   {labels[n]}
-                </a>
+                </Link>
               ))}
               <button
                 onClick={() =>
@@ -353,7 +339,7 @@ export default function Workspace({ section }: { section: string[] }) {
       <h1>{labels[page] || "Page unavailable"}</h1>
       {error && (
         <p role="alert">
-          {error} <a href={link("account")}>Account</a>
+          {error} <Link href={link("account")}>Account</Link>
         </p>
       )}
       {(busy || loading || note) && (
@@ -422,7 +408,7 @@ export default function Workspace({ section }: { section: string[] }) {
                 onSubmit={submit(async (f) => {
                   delete f.consent;
                   await api("me/profile", "PUT", { fields: f, confirm: true });
-                  location.assign("/matches");
+                  router.push("/matches");
                 })}
               >
                 <h2>Review your details</h2>
@@ -464,30 +450,20 @@ export default function Workspace({ section }: { section: string[] }) {
               <Input
                 name="q"
                 label="Role, company or location"
-                initial={
-                  new URLSearchParams(window.location.search).get("q") || ""
-                }
+                initial={params.get("q") || ""}
               />
               <details>
                 <summary>More filters</summary>
                 <Input
                   name="employer"
                   label="Exact employer"
-                  initial={
-                    new URLSearchParams(window.location.search).get(
-                      "employer",
-                    ) || ""
-                  }
+                  initial={params.get("employer") || ""}
                 />
                 <label>
                   Workplace
                   <select
                     name="workplace"
-                    defaultValue={
-                      new URLSearchParams(window.location.search).get(
-                        "workplace",
-                      ) || ""
-                    }
+                    defaultValue={params.get("workplace") || ""}
                   >
                     <option value="">All workplaces</option>
                     <option value="remote">Remote</option>
@@ -499,10 +475,7 @@ export default function Workspace({ section }: { section: string[] }) {
                   Role type
                   <select
                     name="role"
-                    defaultValue={
-                      new URLSearchParams(window.location.search).get("role") ||
-                      ""
-                    }
+                    defaultValue={params.get("role") || ""}
                   >
                     <option value="">All roles</option>
                     <option value="internship">Internships</option>
@@ -516,13 +489,13 @@ export default function Workspace({ section }: { section: string[] }) {
             <>
               <nav aria-label="Eligibility">
                 {["recommended", "review", "excluded"].map((v, i) => (
-                  <a key={v} href={"?bucket=" + v}>
+                  <Link key={v} href={"?bucket=" + v}>
                     {["Recommended", "Needs review", "Excluded"][i]}
-                  </a>
+                  </Link>
                 ))}
               </nav>
               {data.confirmed === false && (
-                <a href={link("profile")}>Confirm your profile</a>
+                <Link href={link("profile")}>Confirm your profile</Link>
               )}
             </>
           )}
@@ -562,7 +535,7 @@ export default function Workspace({ section }: { section: string[] }) {
           )}
           {page === "alerts" && (
             <p>
-              <a href={link("preferences")}>Alert preferences</a>
+              <Link href={link("preferences")}>Alert preferences</Link>
             </p>
           )}
           {page === "alerts" && (
@@ -579,9 +552,16 @@ export default function Workspace({ section }: { section: string[] }) {
           )}
           {rows &&
             (!rows.length ? (
-              <p>
-                No entries yet. <a href={link("openings")}>Explore roles</a>
-              </p>
+              page === "openings" && search ? (
+                <p>
+                  No roles match that search.{" "}
+                  <Link href={link("openings")}>Clear search</Link>
+                </p>
+              ) : (
+                <p>
+                  No entries yet. <Link href={link("openings")}>Explore roles</Link>
+                </p>
+              )
             ) : (
               <ul>
                 {rows.map((item, i) => {
@@ -611,11 +591,11 @@ export default function Workspace({ section }: { section: string[] }) {
                       </small>
                       <h2>
                         {page === "applications" ? (
-                          <a href={link("kit/" + j.id)}>{j.title}</a>
+                          <Link href={link("kit/" + j.id)}>{j.title}</Link>
                         ) : ["openings", "roles", "matches", "alerts"].includes(
                             page,
                           ) ? (
-                          <a href={page==="openings"?"/opening?"+new URLSearchParams({company:j.company||"",job_id:j.id||""}):detail}>{j.title || j.company}</a>
+                          <Link href={page==="openings"?"/opening?"+new URLSearchParams({company:j.company||"",job_id:j.id||""}):detail}>{j.title || j.company}</Link>
                         ) : (
                           j.title || j.objective
                         )}
@@ -641,7 +621,7 @@ export default function Workspace({ section }: { section: string[] }) {
                                     !j.completed,
                                   "PUT",
                                 );
-                                location.reload();
+                                refresh();
                               })
                             }
                           >
@@ -678,7 +658,7 @@ export default function Workspace({ section }: { section: string[] }) {
                                     (j.state === "paid" ? "refund" : "cancel"),
                                   "POST",
                                 );
-                                location.reload();
+                                refresh();
                               })
                             }
                           >
@@ -694,20 +674,18 @@ export default function Workspace({ section }: { section: string[] }) {
               </ul>
             ))}
           {data.next_cursor && (
-            <a
+            <Link
               href={
                 "?" +
                 new URLSearchParams({
-                  q: new URLSearchParams(window.location.search).get("q") || "",
-                  ...Object.fromEntries(
-                    new URLSearchParams(window.location.search),
-                  ),
+                  q: params.get("q") || "",
+                  ...Object.fromEntries(params),
                   cursor: data.next_cursor,
                 })
               }
             >
               Next roles
-            </a>
+            </Link>
           )}
           {page === "job" && data.job && (
             <>
@@ -796,7 +774,7 @@ export default function Workspace({ section }: { section: string[] }) {
                     due: f.due || null,
                     reviewed: !!f.reviewed,
                   });
-                  location.reload();
+                  refresh();
                 })}
               >
                 {(["resume", "cover", "answers"] as const).map((k) => (
@@ -853,7 +831,7 @@ export default function Workspace({ section }: { section: string[] }) {
                     onClick={() =>
                       run(async () => {
                         await api(kitPath + "/" + v.id + "/restore", "POST");
-                        location.reload();
+                        refresh();
                       })
                     }
                   >
@@ -913,7 +891,7 @@ export default function Workspace({ section }: { section: string[] }) {
                   onClick={() =>
                     run(async () => {
                       await api("connections/gmail", "DELETE");
-                      location.reload();
+                      refresh();
                     })
                   }
                 >
@@ -940,7 +918,7 @@ export default function Workspace({ section }: { section: string[] }) {
                       description: f.description,
                     },
                   });
-                  location.reload();
+                  refresh();
                 })}
               >
                 <label>
@@ -966,7 +944,7 @@ export default function Workspace({ section }: { section: string[] }) {
                       confirm("Delete all private notices and linked drafts?")
                     ) {
                       await api("me/imports", "DELETE");
-                      location.reload();
+                      refresh();
                     }
                   })
                 }

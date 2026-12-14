@@ -78,7 +78,7 @@ def register_google(app):
                 if g.db.execute("SELECT 1 FROM google_identities WHERE owner=?",(owner,)).fetchone():
                     abort(409)
                 g.db.execute("INSERT INTO google_identities VALUES(?,?)",(sub,owner))
-        session.clear()
-        session["owner"]=owner
+        from pilot.profile_app import sign_in
+        sign_in(owner)
         session["google_reauth"]=time.time()
         return redirect(url_for("privacy_page" if flow[3] else "home"))

@@ -127,7 +127,7 @@ export function Dashboard(props: Props) {
     );
   }
   return (
-    <main className="dashboard">
+    <main id="main" className="dashboard">
       <div className="dash-intro">
         <div className="welcome">
           <i aria-hidden="true" />

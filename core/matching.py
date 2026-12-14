@@ -646,7 +646,7 @@ def rank_jobs(
     wanted_specialties = specialties(role)
     lexical_rank = lexical_rank or {}
     if personalized and vector_path:
-        from retrieval import lexical_scores
+        from pilot.retrieval import lexical_scores
 
         lexical_rank = lexical_scores(vector_path, fields)
     evidence_terms = tokens(fields.get("projects", "") + " " + fields.get("degree", ""))
@@ -765,7 +765,7 @@ def rank_jobs(
         if use_semantics and has_profile:
             candidates = [result[0] for result in results + semantic_candidates]
             if vector_path:
-                from retrieval import cached_scores
+                from pilot.retrieval import cached_scores
 
                 semantic = cached_scores(
                     vector_path, candidates, fields, owner, profile_path

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import psycopg
 
-from career import initialize, record
+from pilot.career import initialize, record
 
 
 def seed(path):

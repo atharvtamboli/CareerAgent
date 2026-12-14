@@ -47,13 +47,13 @@ Use [.env.example](.env.example) as a reference. Keep secrets outside Git. Norma
 | Flask | 127.0.0.1 port 5050. Legacy SQLite pilot, separate accounts and session |
 | PostgreSQL | Internal port 5432. Alembic upgrades on startup |
 
-The SQLite pilot remains available separately with Python 3.11, the API requirements, **python career.py**, **python profile_app.py** and **python phase4.py --watch**. Keep pilot identities separate from PostgreSQL. See [operations](docs/OPERATIONS.md) and [pilot options](docs/PILOT_SETUP.md) for provider setup. Older docs describe the pre-merge frontend.
+The SQLite pilot remains available separately with Python 3.11, the API requirements, **python -m pilot.career**, **python -m pilot.profile_app** and **python -m pilot.phase4 --watch** (from the repository root). Keep pilot identities separate from PostgreSQL. See [operations](docs/OPERATIONS.md) and [pilot options](docs/PILOT_SETUP.md) for provider setup. Older docs describe the pre-merge frontend.
 
 Optional providers include Google login, Gmail, Tavily, Brave, MiniLM, Ollama and sandbox billing. Web discovery remains in the legacy pilot. The hosted API uses PostgreSQL text ranking and optional local embeddings. Without an installed model, deterministic ranking still runs. CAREER_OPERATOR_IDS restricts source administration. Do not expose this development stack publicly.
 
 ### Notifications
 
-Save a watchlist and opt into 30-minute checks. Grant desktop permission only if wanted. The worker runs independently. For optional ntfy delivery, run **python scripts/job_alert.py** as an ordinary user on the API host with CAREER_NTFY_TOPIC (a private random topic with 24–64 URL-safe characters) and CAREER_ALERT_SESSION (a current local session) supplied through a secure process environment. Never share or commit session values. Use an ordinary user scheduler every 30 minutes and renew expired sign-ins. The helper verifies a pinned upstream script and invokes only its ntfy function. The notification contains a count. Delivery is at most once across desktop and phone. A delivery failure leaves the in-app record available.
+Save a watchlist and opt into 30-minute checks. Grant desktop permission only if wanted. The worker runs independently. For optional ntfy delivery, run **python -m ops.job_alert** as an ordinary user on the API host with CAREER_NTFY_TOPIC (a private random topic with 24–64 URL-safe characters) and CAREER_ALERT_SESSION (a current local session) supplied through a secure process environment. Never share or commit session values. Use an ordinary user scheduler every 30 minutes and renew expired sign-ins. The helper verifies a pinned upstream script and invokes only its ntfy function. The notification contains a count. Delivery is at most once across desktop and phone. A delivery failure leaves the in-app record available.
 
 ## Verify a change
 

@@ -31,7 +31,7 @@ export function UploadScene({ filename, select, start, match }: UploadProps) {
     select(problem ? undefined : files[0]);
   }
   return (
-    <main className="scene">
+    <main id="main" className="scene">
       <World />
       <div className="headline">
         <h1>
@@ -161,13 +161,13 @@ export function Crossing({
   const index = stages.indexOf(stage);
   const error = stage === "error";
   return (
-    <main className={"scene crossing " + stage}>
+    <main id="main" className={"scene crossing " + stage}>
       <World crossing />
       <div className="stage-panel pixel-box">
         <p className="eyebrow">
           {live ? "Private PDF · Public job boards" : "Synthetic demo · Simulation"}
         </p>
-        <h1 role="status">
+        <h1 aria-live="polite">
           {error
             ? live
               ? "Search paused"

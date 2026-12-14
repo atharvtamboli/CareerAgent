@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from datetime import datetime, timedelta, timezone
 import sqlite3
 import tempfile
 import unittest
@@ -24,6 +25,8 @@ class PostgresCatalogueTest(unittest.TestCase):
         from sqlalchemy.ext.asyncio import create_async_engine
 
         url = os.environ["CAREER_TEST_DATABASE_URL"]
+        # Inside the worker's 7-day freshness window on any run date.
+        seen = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
 
         async def ensure_empty():
             engine = create_async_engine(url)
@@ -64,7 +67,7 @@ class PostgresCatalogueTest(unittest.TestCase):
                             "India",
                             "https://example.org/1",
                             "Python",
-                            "2026-12-07",
+                            seen,
                             1,
                         ),
                         (
@@ -74,7 +77,7 @@ class PostgresCatalogueTest(unittest.TestCase):
                             "India",
                             "https://example.org/2",
                             "Go",
-                            "2026-12-07",
+                            seen,
                             1,
                         ),
                     ],
@@ -93,7 +96,7 @@ class PostgresCatalogueTest(unittest.TestCase):
             import psycopg
             from psycopg.rows import dict_row
             from api.snapshot import legacy, reconcile, backup, restore, read
-            from profile_app import create_app
+            from pilot.profile_app import create_app
             from contextlib import closing
 
             private = Path(folder) / "students.sqlite"

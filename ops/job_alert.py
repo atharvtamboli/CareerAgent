@@ -10,7 +10,9 @@ def main():
     topic = os.getenv("CAREER_NTFY_TOPIC", "")
     session = os.getenv("CAREER_ALERT_SESSION", "")
     if not re.fullmatch("[A-Za-z0-9_-]{24,64}", topic) or not session:
-        raise SystemExit("Phone disabled. Set a private topic and a current local session.")
+        raise SystemExit(
+            "Phone disabled. Set a private topic and a current local session."
+        )
     if getattr(os, "geteuid", lambda: 1)() == 0:
         raise SystemExit("Use a non-root account.")
 

@@ -3,6 +3,10 @@ x-python: &python
     context: .
     target: api
   security_opt: [no-new-privileges:true]
+  # Document parsers and OCR run on untrusted uploads; core/sandbox.py caps each
+  # child process and these cap the service as a whole.
+  mem_limit: 1g
+  pids_limit: 256
   environment: &env
     DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:-localdemo}@db/career
 

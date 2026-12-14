@@ -1,6 +1,6 @@
 import io,os,shutil
-from pilot_backup import copy_stores
-from phase4 import run_cycle
+from pilot.pilot_backup import copy_stores
+from pilot.phase4 import run_cycle
 from contextlib import closing
 import sqlite3
 import tempfile
@@ -11,9 +11,9 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from api.main import create_api
-from profile_app import create_app, extract
+from pilot.profile_app import create_app, extract
 from datetime import datetime, timedelta, timezone
-from release_limits import reserve_search
+from pilot.release_limits import reserve_search
 from core.resume_profile import repair_spacing
 
 
@@ -34,7 +34,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_remembered_gmail_connection_survives_restart_and_revokes(self):
         from cryptography.fernet import Fernet
-        from gmail_integration import SCOPE
+        from pilot.gmail_integration import SCOPE
         from urllib.parse import parse_qs, urlsplit
 
         config = {"GMAIL_CLIENT_ID": "test", "GMAIL_CLIENT_SECRET": "test",
@@ -58,7 +58,7 @@ class ReleaseTests(unittest.TestCase):
             auth = post(client, "/gmail", action="connect", remember="yes")
             query = parse_qs(urlsplit(auth.location).query)
             self.assertEqual(query["access_type"], ["offline"])
-            with patch("gmail_integration.fetch", return_value={"scope": SCOPE, "refresh_token": "synthetic-secret"}):
+            with patch("pilot.gmail_integration.fetch", return_value={"scope": SCOPE, "refresh_token": "synthetic-secret"}):
                 self.assertEqual(client.get("/gmail/callback", query_string={
                     "state": query["state"][0], "code": "synthetic-code",
                 }).status_code, 302)
@@ -70,7 +70,7 @@ class ReleaseTests(unittest.TestCase):
             client.get("/account")
             self.assertEqual(post(client, "/account", action="login",
                                   email="gmail@example.test", password=password).status_code, 302)
-            with patch("gmail_integration.fetch", side_effect=[{"access_token": "access"}, {"messages": []}]) as fetch:
+            with patch("pilot.gmail_integration.fetch", side_effect=[{"access_token": "access"}, {"messages": []}]) as fetch:
                 self.assertIn(b"Search Gmail", client.get("/gmail").data)
                 fetch.assert_not_called()
                 self.assertEqual(post(client, "/gmail", action="search", query="internship").status_code, 200)
@@ -113,7 +113,7 @@ class ReleaseTests(unittest.TestCase):
                                           clock=lambda: replacement))
                 return False
 
-            with patch("phase4.snapshot", return_value=([], set())), patch("phase4.build_alerts") as alerts:
+            with patch("pilot.phase4.snapshot", return_value=([], set())), patch("pilot.phase4.build_alerts") as alerts:
                 self.assertFalse(run_cycle(private, jobs, pull=replace_worker, clock=clock))
                 alerts.assert_called_once()
             with closing(sqlite3.connect(private)) as db:
@@ -193,6 +193,43 @@ class ReleaseTests(unittest.TestCase):
                                   "cv": (io.BytesIO(data), "scan.pdf")})
             self.assertEqual(response.status_code, 302)
             self.assertIn(b"2028", client.get("/profile").data)
+    def test_pilot_session_expires_server_side(self):
+        import time
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            client = create_app(root / "private", "test", root / "public").test_client()
+            client.get("/account")
+            with client.session_transaction() as state:
+                csrf = state["csrf"]
+            response = client.post("/account", data={"csrf": csrf, "action": "register",
+                                  "email": "expiry@example.test", "password": "a-strong-test-password"})
+            self.assertEqual(response.status_code, 302)
+            with client.session_transaction() as state:
+                self.assertAlmostEqual(state["issued"], time.time(), delta=60)
+            self.assertEqual(client.get("/profile").status_code, 200)
+            with client.session_transaction() as state:
+                state["issued"] = time.time() - 9 * 3600
+            self.assertEqual(client.get("/profile").status_code, 302)
+            with client.session_transaction() as state:
+                self.assertNotIn("owner", state)
+
+    def test_pilot_throttle_is_per_account_when_signed_in(self):
+        from pilot.release_limits import reserve_login
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        # Signed-in accounts behind one proxy address: 75 attempts exceed the 60
+        # address ceiling, but only the per-account bucket (15) is consulted.
+        for owner in range(1, 6):
+            for _ in range(15):
+                self.assertTrue(reserve_login(db, None, f"/coach:{owner}", "secret"))
+        self.assertFalse(reserve_login(db, None, "/coach:1", "secret"))
+        self.assertTrue(reserve_login(db, None, "/coach:6", "secret"))
+        # Anonymous callers still share the address ceiling.
+        for _ in range(15):
+            self.assertTrue(reserve_login(db, "10.0.0.9", "mallory@example.test", "secret"))
+        self.assertFalse(reserve_login(db, "10.0.0.9", "mallory@example.test", "secret"))
+        self.assertTrue(reserve_login(db, "10.0.0.9", "other@example.test", "secret"))
+
     def test_search_budget(self):
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
@@ -205,7 +242,7 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             client = create_app(root/"private", "test",root/"public").test_client()
-            with patch.dict("os.environ",TAVILY_API_KEY="test"), patch("web_discovery.discover") as search:
+            with patch.dict("os.environ",TAVILY_API_KEY="test"), patch("pilot.web_discovery.discover") as search:
                 self.assertEqual(client.get("/discover?q=role").status_code,200)
                 search.assert_not_called()
             self.assertIn(b"Where opportunities come from",client.get("/sources").data)
@@ -235,7 +272,7 @@ class ReleaseTests(unittest.TestCase):
                 response=MagicMock()
                 response.__enter__.return_value=io.BytesIO(payload)
                 responses.append(response)
-            with patch("google_login.urlopen",side_effect=responses):
+            with patch("pilot.google_login.urlopen",side_effect=responses):
                 self.assertEqual(client.get("/auth/google/callback",query_string={"code":"test","state":nonce}).status_code,302)
             self.assertEqual(client.get("/auth/google/callback?code=test&state=old").status_code,400)
             client.get("/privacy")
@@ -247,7 +284,7 @@ class ReleaseTests(unittest.TestCase):
         import io
         from datetime import datetime, timezone
         from contextlib import closing
-        from career import initialize, record
+        from pilot.career import initialize, record
         from pypdf import PdfWriter
         from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
 

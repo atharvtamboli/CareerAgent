@@ -9,4 +9,4 @@ CareerAgent main combines the Flask/SQLite pilot, the PostgreSQL studio and JobB
 5. The optional phone companion calls the local claim endpoint and publishes the count to the configured ntfy topic. It keeps the session cookie on loopback. Use a private topic and an ordinary user account.
 6. GitHub Pages exports the demo under `/CareerAgent/`. The studio and résumé uploads require the running app. See [feature parity](FEATURE_PARITY.md) for deferred work.
 
-The [integration record](../MIGRATION_NOTES.md) contains the original merge and dependency decisions.
+The [integration record](archive/INTEGRATION_DECISIONS.md) contains the original merge and dependency decisions.

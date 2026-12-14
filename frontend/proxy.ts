@@ -27,10 +27,26 @@ export function proxy(request: NextRequest) {
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), payment=()",
   );
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   if (process.env.CAREER_ENV === "production") {
-    response.headers.set("Strict-Transport-Security", "max-age=31536000");
+    response.headers.set(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
   }
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/|rest/|favicon\\.ico).*)"] };
+export const config = {
+  matcher: [
+    {
+      source: "/((?!_next/|rest/|favicon\\.ico).*)",
+      // Router prefetches reuse the page's existing nonce, so a fresh CSP
+      // stamped on them would only be discarded (Next 16 CSP guide).
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};

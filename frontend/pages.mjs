@@ -16,7 +16,7 @@ for(const css of ["app/globals.css","app/dashboard.css"])put(css,read(css).repla
 put("app/layout.tsx",read("app/layout.tsx").split("export const dynamic")[0]+
   `export const metadata={title:"CareerAgent | JobBloom interactive demo"};
   export default function Layout({children}:{children:React.ReactNode}){
-    return <html lang="en"><body><nav className="career-nav" aria-label="Demo navigation">
+    return <html lang="en"><body><a className="skip" href="#main">Skip to content</a><nav className="career-nav" aria-label="Demo navigation">
     <a href="/CareerAgent/">CareerAgent · Interactive demo</a><a href="/CareerAgent/alerts/">Employers</a>
     <a href="https://github.com/atharvtamboli/CareerAgent/tree/main">Run the full app</a></nav><p role="note">Demo mode · Student profiles and matched jobs are synthetic.</p>{children}</body></html>
   }`);
@@ -25,7 +25,7 @@ put("lib/career-client.ts",read("lib/career-client.ts").split("export const demo
 put("lib/live-client.ts",read("lib/live-client.ts").split("export async function")[0]+
   'export async function matchFile(file:File,signal:AbortSignal):Promise<Matches>{throw new MatchError("Uploads require the local app.")}');
 put("app/page.tsx",read("app/page.tsx").replace(/    if\(stage==="idle".*?return;\}/,"")
- .replace('location.assign("/profile")','setProfile(true)').replace('? "CareerAgent"','? "Demo mode"'));
+ .replace('router.push("/profile")','setProfile(true)').replace('? "CareerAgent"','? "Demo mode"'));
 const journey=read("components/Journey.tsx");
 const start=journey.indexOf("          <input");
 const end=journey.indexOf("        </section>",start);

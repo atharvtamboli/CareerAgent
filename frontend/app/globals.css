@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --ink: #20362e;
   --paper: #fffae8;
   --forest: #23603d;
@@ -31,12 +32,29 @@ button {
 button:disabled {
   cursor: wait;
 }
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-summary:focus-visible {
+:focus-visible {
   outline: 3px solid #1c64ce;
   outline-offset: 4px;
+}
+.skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.skip:focus {
+  position: fixed;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 7px;
+  font-weight: 800;
+}
+.prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 button svg {
   flex-shrink: 0;
@@ -868,6 +886,10 @@ nav b {
 }
 
 @scope (.studio) {
+main {
+  width: min(1100px, 90%);
+  margin: auto;
+}
 :scope {
   --bg: #faf9f5;
   --ink: #162f28;
@@ -882,32 +904,10 @@ nav b {
     1rem/1.55 var(--sans),
     sans-serif;
 }
-.bar nav,
-main,
-footer {
-  width: min(1100px, 90%);
-  margin: auto;
-}
-.bar {
-  border-bottom: 1px solid var(--line);
-}
-.bar nav,
-.links,
-.wordmark,
-footer,
-.sectionHead,
-.intro form,
-.account {
+.wordmark {
   display: flex;
   align-items: center;
   gap: 1.5rem;
-}
-.bar nav,
-.sectionHead {
-  justify-content: space-between;
-}
-.bar nav {
-  min-height: 80px;
 }
 .wordmark {
   font-size: 1.3rem;
@@ -915,41 +915,10 @@ footer,
   font-weight: 800;
   gap: 9px;
 }
-.links,
-.account,
-footer {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.account {
-  gap: 10px;
-  border: 1px solid #929e94;
-  padding: 10px 17px;
-  border-radius: 30px;
-}
 main {
   min-height: 70vh;
   padding: 60px 0;
   overflow-wrap: anywhere;
-}
-.intro {
-  position: relative;
-  isolation: isolate;
-  padding: 24px 0 70px;
-}
-.landscape {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 44%;
-  z-index: -1;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 32%,
-    #000 90%,
-    transparent
-  );
 }
 h1 {
   font:
@@ -967,20 +936,6 @@ small,
 time {
   color: var(--muted);
 }
-.intro p {
-  font-size: 1.08rem;
-}
-.intro form {
-  position: relative;
-  width: min(58%, 620px);
-  margin-top: 32px;
-  gap: 12px;
-  padding: 8px 8px 8px 21px;
-  border: 1px solid #bdc8bf;
-  border-radius: 16px;
-  box-shadow: 0 10px 25px #2038270b;
-  background: white;
-}
 input {
   flex: 1;
   min-width: 0;
@@ -989,17 +944,13 @@ input {
 input::placeholder {
   color: #64736d;
 }
-button,
-.next {
+button {
   background: var(--ink);
   color: #fff;
   padding: 13px 24px;
   border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
-}
-.sectionHead {
-  margin-bottom: 16px;
 }
 h2,
 h3 {
@@ -1020,51 +971,13 @@ ul,
 ol {
   margin: 18px 0;
 }
-.opening {
-  display: grid;
-  grid-template-columns: 50px minmax(0, 1.7fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  padding: 22px 12px;
-}
-.opening:hover {
-  background: #f1f3eb;
-}
-.opening p,
-.opening a,
-.sectionHead a,
 small {
   font-size: 0.92rem;
-}
-.monogram {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: #deebe1;
-  font-weight: 750;
-  font-size: 1.3rem;
-}
-li:nth-child(3n + 2) .monogram {
-  background: #f9e5cf;
-}
-li:nth-child(3n) .monogram {
-  background: #e7e6f4;
 }
 main a {
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.opening a,
-.sectionHead a,
-.next {
-  text-decoration: none;
-}
-.opening a span {
-  margin-left: 6px;
-  color: var(--accent);
 }
 main nav {
   display: flex;
@@ -1076,17 +989,11 @@ button[aria-pressed="false"] {
   background: #e6eae4;
   color: var(--ink);
 }
-footer {
-  border-top: 1px solid var(--line);
-  padding: 28px 0;
-  flex-wrap: wrap;
-}
 a:hover,
 summary:hover {
   color: var(--accent);
 }
-button:hover,
-.next:hover {
+button:hover {
   background: #295848;
   color: white;
 }
@@ -1103,71 +1010,17 @@ summary {
   outline: 3px solid #b44b23;
   outline-offset: 4px;
 }
-.skip:not(:focus) {
-  position: absolute;
-  clip-path: inset(50%);
-}
 @media (prefers-reduced-motion: no-preference) {
   button,
-  a,
-  .opening {
+  a {
     transition:
       background 0.2s,
       color 0.2s;
   }
 }
-@media (max-width: 900px) {
-  .bar nav {
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 16px 0 8px;
-  }
-  .links {
-    order: 3;
-    width: 100%;
-    overflow: auto;
-    gap: 20px;
-    padding: 6px 0;
-  }
-  .links a {
-    padding: 6px 0;
-  }
-  .landscape {
-    width: 36%;
-    top: 20px;
-  }
-  .intro form {
-    width: 76%;
-  }
-  .intro p {
-    max-width: 60%;
-  }
-}
 @media (max-width: 650px) {
   main {
     padding: 32px 0;
-  }
-  .intro {
-    padding: 8px 0 38px;
-  }
-  .landscape {
-    display: none;
-  }
-  .intro p,
-  .intro form {
-    width: 100%;
-    max-width: none;
-  }
-  .intro p {
-    font-size: 1rem;
-  }
-  .intro form {
-    gap: 6px;
-    padding: 6px 6px 6px 12px;
-    margin-top: 20px;
-  }
-  .intro form svg {
-    display: none;
   }
   button {
     padding: 12px 14px;
@@ -1175,55 +1028,14 @@ summary {
   input {
     font-size: 1rem;
   }
-  .opening {
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: 6px 14px;
-    padding: 20px 0;
-  }
-  .opening p,
-  .opening a {
-    grid-column: 2;
-  }
-  .opening a {
-    padding-top: 6px;
-  }
-  .monogram {
-    width: 38px;
-    height: 38px;
-    align-self: start;
-    border-radius: 10px;
-  }
   h3 {
     line-height: 1.25;
   }
   h1 {
     font-size: clamp(2.9rem, 12vw, 4rem);
   }
-  footer {
-    gap: 14px;
-  }
-  .account {
-    padding: 8px 12px;
-  }
-}
-@media (max-width: 650px) {
-  .links {
-    gap: 0;
-    justify-content: space-between;
-    font-size: 0.8rem;
-  }
-  .links a {
-    flex-shrink: 0;
-  }
-  .links a + a {
-    margin-left: 6px;
-  }
 }
 
-body:has(.studio) .bar,
-body:has(.studio) footer {
-  display: none;
-}
 .studio {
   padding-top: 20px;
   max-width: 940px;
@@ -1366,11 +1178,14 @@ body:has(.studio) footer {
 }
 
 .career-nav{display:flex;overflow:auto;gap:1.2rem;background:#20362e;color:#fffbe7;padding:.6rem 4%;font:1.4rem/1.2 var(--heading);white-space:nowrap}
-.career-nav a:hover,.career-nav a:focus-visible{text-decoration:underline;color:#ffdf70}
+.career-nav a:hover,.career-nav a:focus-visible,.career-nav a[aria-current]{text-decoration:underline;color:#ffdf70}
+.career-nav a:focus-visible{outline-color:#ffdf70}
 main.studio,.review-sheet{--sans:"DM Sans Variable";--serif:"Jersey 10";--accent:#23603d;--line:#8d997b;background:#fffae8;border:3px solid var(--border);box-shadow:0 5px #382d28;margin:2rem auto;padding:clamp(12px,3vw,34px);width:min(94%,1040px);overflow-wrap:anywhere}
 .studio h1,.studio h2,.review-sheet h1{font:2.5rem/1 var(--heading)}
 .studio nav{display:flex;flex-wrap:wrap}
 .studio a,.review-sheet a{text-decoration:underline}
+/* WCAG 2.5.8: external listing links reach a 24 px pointer target. */
+.studio a.external{display:inline-block;padding-block:2px}
 .studio input,.studio select,.studio textarea,.review-sheet textarea{border:2px solid #435340;background:white;padding:.55rem;max-width:100%}
 .studio button,.review-sheet button{color:white;background:#23603d;border:2px solid #20362e;padding:.55rem 1rem;box-shadow:0 3px #20362e;margin:.35rem}
 .review-sheet label,.review-sheet textarea{display:block;width:100%;margin-bottom:.75rem}

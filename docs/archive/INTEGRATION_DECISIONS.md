@@ -1,3 +1,5 @@
+> Archived integration-era record (December 2026). Current status: [FEATURE_PARITY.md](../FEATURE_PARITY.md), [MIGRATION_NOTES.md](../MIGRATION_NOTES.md), [HANDOFF.md](../HANDOFF.md).
+
 # Integration decisions and limits
 
 The requester confirmed permission for JobBloom code and assets and authority for CareerAgent in this session. JobBloom had no license grant in the inspected tree. CareerAgent reserves rights. No general distribution grant is inferred. Preserve third-party notices.
@@ -14,7 +16,7 @@ The requester confirmed permission for JobBloom code and assets and authority fo
 
 ## Release gates
 
-See FEATURE_PARITY.md. A migration plan is not evidence of a completed migration. Baseline release_checks.py passed 11 tests before application changes on Windows Python 3.11.9.
+See INTEGRATION_FEATURE_PARITY.md. A migration plan is not evidence of a completed migration. Baseline release_checks.py passed 11 tests before application changes on Windows Python 3.11.9.
 
 ## Implemented boundaries
 

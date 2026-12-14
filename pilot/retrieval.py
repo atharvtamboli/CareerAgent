@@ -5,7 +5,7 @@ from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
-from job_description import description_points, highlights
+from pilot.job_description import description_points, highlights
 
 
 def job_hash(job):
@@ -34,7 +34,7 @@ def passage(job):
 
 def index_vectors(database):
     from core.matching import semantic_model
-    from career import initialize
+    from pilot.career import initialize
     revision = model_revision()
     if not revision:
         return 0
@@ -157,4 +157,4 @@ def lexical_scores(database, fields):
         return {}
 
 if __name__ == "__main__":
-    print("New public vectors:",index_vectors(Path(__file__).resolve().parent/"career.sqlite"))
+    print("New public vectors:",index_vectors(Path(__file__).resolve().parents[1]/"career.sqlite"))

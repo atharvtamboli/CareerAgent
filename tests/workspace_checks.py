@@ -89,7 +89,7 @@ def exercise(t, c):
         200,
     )
     from worker.runner import tick
-    from career import Posting
+    from pilot.career import Posting
 
     c.put(p + "preferences", json=dict(matches=True, deadlines=True))
     with c.app.state.pool.connection() as db:
@@ -241,3 +241,43 @@ def exercise(t, c):
     from connection_checks import exercise as connection_checks
 
     connection_checks(t, c)
+    throttle_isolation(t, c, password)
+
+
+def throttle_isolation(t, c, password):
+    """Limits are per account or e-mail: one caller cannot lock everyone out.
+
+    Every request here arrives from one client address, as it would through the
+    Next.js proxy, so the address bucket must stay a loose ceiling.
+    """
+    p = "/api/v1/me/"
+    bob = c.cookies["career"]
+    c.cookies.clear()
+    r = c.post(
+        "/api/v1/auth/register",
+        json=dict(email="carol@example.test", password=password),
+    )
+    t.assertEqual(r.status_code, 200, r.text)
+    carol = c.cookies["career"]
+    c.cookies.clear()
+    c.cookies.set("career", bob)
+    codes = [
+        c.post(p + "privacy/export", json=dict(password=password)).status_code
+        for _ in range(18)
+    ]
+    t.assertIn(429, codes)
+    t.assertGreaterEqual(codes.index(429), 10)
+    c.cookies.clear()
+    c.cookies.set("career", carol)
+    t.assertEqual(
+        c.post(p + "privacy/export", json=dict(password=password)).status_code, 200
+    )
+    c.cookies.clear()
+    bad = dict(email="mallory@example.test", password=password)
+    codes = [c.post("/api/v1/auth/login", json=bad).status_code for _ in range(18)]
+    t.assertIn(429, codes)
+    t.assertGreaterEqual(codes.index(429), 10)
+    good = dict(email="carol@example.test", password=password)
+    t.assertEqual(c.post("/api/v1/auth/login", json=good).status_code, 200)
+    c.cookies.clear()
+    c.cookies.set("career", bob)

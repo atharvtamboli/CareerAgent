@@ -1,4 +1,5 @@
 import logging
+import os
 from collections.abc import AsyncGenerator
 
 import anyio
@@ -99,7 +100,14 @@ upload_options = dict(
 
 @router.post("/extract", response_model=ExtractedResume, **upload_options)
 async def extract(request: Request, response: Response) -> ExtractedResume:
-    """Extract selectable text from a resume for the current request."""
+    """Extract selectable text from a resume for the current request.
+
+    Anonymous parsing is a development convenience: the signed-in workspace
+    endpoints (/me/resume, /resumes/review) do the same work per account with a
+    per-user throttle. In production this unauthenticated parser is not served.
+    """
+    if os.getenv("CAREER_ENV") == "production":
+        raise ResumeError("not_found", "Not found", 404)
     return await parse_upload(request, response)
 
 

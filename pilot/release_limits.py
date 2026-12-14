@@ -18,14 +18,21 @@ def reserve_search(db, owner):
         return True
 
 def reserve_login(db, address, email, secret):
-    """Bound password attempts by address and identifier without retaining raw PII."""
+    """Bound attempts by address and identifier without retaining raw PII.
+
+    Pass address=None for signed-in callers: their identifier is the account, so
+    everyone behind one proxy address does not share a single 60-attempt bucket.
+    """
     import hashlib
     import hmac
     import time
     window = int(time.time()) // 900
     key = secret.encode() if isinstance(secret, str) else secret
+    sources = [("email:"+email, 15)]
+    if address is not None:
+        sources.insert(0, ("ip:"+address, 60))
     buckets = [(hmac.new(key, value.encode(), hashlib.sha256).hexdigest(), limit)
-               for value, limit in (("ip:"+address, 60), ("email:"+email, 15))]
+               for value, limit in sources]
     with db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS login_limits(window INTEGER,key TEXT,count INTEGER,PRIMARY KEY(window,key))")

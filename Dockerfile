@@ -9,14 +9,13 @@ COPY --from=build /install /usr/local
 
 WORKDIR /srv
 RUN useradd -m -u 10001 career && mkdir /data && chown career /data
-COPY *.py alembic.ini ./
+COPY alembic.ini ./
 COPY api api
 COPY core core
 COPY migrations migrations
 COPY worker worker
 COPY ops ops
-COPY templates templates
-COPY static static
+COPY pilot pilot
 USER career
 FROM runtime AS worker
 CMD ["python","-m","worker.runner"]

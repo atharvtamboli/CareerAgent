@@ -1,0 +1,37 @@
+# Tool configuration only. The project is deployed from Docker images built by the
+# root Dockerfile; it is not installed as a wheel, so there is no [build-system].
+# Dependency pins live in requirements*.txt (read by the Dockerfile, CI and Dependabot).
+
+[project]
+name = "careeragent"
+version = "0.0.0"
+description = "Student job catalogue, eligibility matching and private application workspace."
+requires-python = ">=3.11,<3.12"
+
+[tool.ruff]
+target-version = "py311"
+# line-length stays at the ruff default (88): `ruff format --check core worker api ops` is a CI gate.
+
+[tool.ruff.lint]
+# Mirrors .github/workflows/production.yml. Widen deliberately, together with a formatting pass.
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.ruff.format]
+# The legacy pilot, tests and migrations keep their dense style; CI formats only core, worker, api and ops.
+exclude = ["pilot/**", "tests/**", "migrations/**"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "skip"
+files = ["api/security.py", "api/extraction.py", "worker/runner.py", "ops/seed.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/bloom"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["core.matching", "core.privacy", "api.workspace", "api.billing"]
+
+[tool.coverage.report]
+show_missing = true

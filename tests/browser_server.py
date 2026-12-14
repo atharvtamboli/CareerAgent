@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 from contextlib import closing
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from profile_app import create_app
-from career import initialize, record
+from pilot.profile_app import create_app
+from pilot.career import initialize, record
 from api.main import create_api
 import uvicorn, threading
 

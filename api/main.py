@@ -91,7 +91,16 @@ def create_api(path: Path) -> FastAPI:
                 await postgres.engine.dispose()
                 postgres = None
 
-    app = FastAPI(title="CareerAgent catalogue", version="1.0", lifespan=lifespan)
+    hosted = os.getenv("CAREER_ENV") == "production"
+    app = FastAPI(
+        title="CareerAgent catalogue",
+        version="1.0",
+        lifespan=lifespan,
+        # The schema and interactive consoles are development aids only.
+        docs_url=None if hosted else "/docs",
+        redoc_url=None if hosted else "/redoc",
+        openapi_url=None if hosted else "/openapi.json",
+    )
 
     from api.security import install
 

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from docx import Document
 from flask import abort, g, redirect, render_template, request, session, url_for, send_file
 from core.matching import eligibility
-from job_description import description_points, highlights
+from pilot.job_description import description_points, highlights
 
 STATES = ("Preparing", "Applied", "Assessment", "Interview", "Offer", "Rejected", "Withdrawn")
 

@@ -8,9 +8,11 @@ import secrets
 import sqlite3
 import subprocess
 import sys
+import time
+from core.sandbox import limit_child
 from contextlib import closing
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -22,13 +24,24 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from core.resume_profile import CHOICES, FIELDS, GROUPS, MULTILINE, repair_spacing, suggestions
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 2 * 1024 * 1024
 
 
 from threading import BoundedSemaphore
+
+# Pilot sessions end after this long regardless of activity (matches the API).
+SESSION_SECONDS = 8 * 3600
+
+
+def sign_in(owner):
+    """Start a fresh session for an account; the issue time drives server-side expiry."""
+    session.clear()
+    session.permanent = True
+    session["owner"] = owner
+    session["issued"] = time.time()
 from time import monotonic
-from resume_ocr import OCRUnavailable, scanned_page_text
+from pilot.resume_ocr import OCRUnavailable, scanned_page_text
 EXTRACT_SLOTS = BoundedSemaphore(2)
 
 def extract(filename, data):
@@ -101,11 +114,16 @@ def create_app(database=None, secret=None, jobs_database=None):
     app.config["SESSION_COOKIE_SECURE"] = hosted
     operators = set(os.environ.get("CAREER_OPERATOR_IDS", "").split(","))
     app.config.update(MAX_CONTENT_LENGTH=LIMIT + 65536, SESSION_COOKIE_HTTPONLY=True,
-                      SESSION_COOKIE_SAMESITE="Lax")
+                      SESSION_COOKIE_SAMESITE="Lax",
+                      PERMANENT_SESSION_LIFETIME=timedelta(seconds=SESSION_SECONDS))
+    if os.environ.get("FORWARDED_ALLOW_IPS"):
+        # Only behind a trusted reverse proxy: otherwise clients could forge their address.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     dbpath = database or ROOT / "profiles.sqlite"
     jobpath = jobs_database or ROOT / "career.sqlite"
     def feed_summary():
-        from career import initialize
+        from pilot.career import initialize
         with closing(sqlite3.connect(jobpath)) as jobs:
             jobs.row_factory = sqlite3.Row
             initialize(jobs)
@@ -167,14 +185,21 @@ def create_app(database=None, secret=None, jobs_database=None):
         g.db.row_factory = sqlite3.Row
         if session.get('owner') and g.db.execute('SELECT 1 FROM deleted_accounts WHERE id=?',(session['owner'],)).fetchone():
             session.clear()
+        if session.get("owner"):
+            # Server-side expiry: the signed cookie alone would be valid forever.
+            issued = session.setdefault("issued", time.time())
+            if not isinstance(issued, (int, float)) or time.time() - issued > SESSION_SECONDS:
+                session.clear()
         g.operator = bool(session.get("owner")) and str(session["owner"]) in operators
         session.setdefault("csrf", secrets.token_hex(32))
         if request.method == "POST" and not hmac.compare_digest(
                 request.form.get("csrf", "").encode(), session["csrf"].encode()):
             abort(400)
         if request.method == "POST" and request.path in {"/coach","/profile","/integrations","/auth/google"}:
-            from release_limits import reserve_login
-            if not reserve_login(g.db, request.remote_addr or "local", f"{request.path}:{session.get('owner') or request.remote_addr}",app.secret_key):
+            from pilot.release_limits import reserve_login
+            owner = session.get("owner")
+            address = None if owner else request.remote_addr or "local"
+            if not reserve_login(g.db, address, f"{request.path}:{owner or request.remote_addr}", app.secret_key):
                 abort(429)
         if request.endpoint == "profile" and "owner" not in session:
             return redirect(url_for("account"))
@@ -196,7 +221,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
 
         if hosted:
-            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
     @app.route("/", methods=["GET", "POST"])
@@ -206,7 +231,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         if request.method == "POST":
             email = request.form.get("email", "").strip().casefold()
             password = request.form.get("password", "")
-            from release_limits import reserve_login
+            from pilot.release_limits import reserve_login
             if not reserve_login(g.db, request.remote_addr or "local", email[:254], app.secret_key):
                 return render_template("account.html", message="Too many attempts. Try again in 15 minutes.", available=0, healthy=0), 429
             if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email)>254 or len(password)>256:
@@ -226,14 +251,12 @@ def create_app(database=None, secret=None, jobs_database=None):
                     except sqlite3.IntegrityError:
                         message = "Account creation unavailable for this email."
                     else:
-                        session.clear()
-                        session["owner"] = owner
+                        sign_in(owner)
                         return redirect(url_for("profile"))
             else:
                 row = g.db.execute("SELECT * FROM accounts WHERE email=?", (email,)).fetchone()
                 if row and check_password_hash(row["password"], password):
-                    session.clear()
-                    session["owner"] = row["id"]
+                    sign_in(row["id"])
                     return redirect(url_for("home"))
                 message = "Email or password incorrect."
         if "owner" in session:
@@ -245,8 +268,8 @@ def create_app(database=None, secret=None, jobs_database=None):
     @app.get("/api/v1/me/matches", endpoint="my_matches")
     @app.get("/openings")
     def openings():
-        from career import initialize, stale_sources
-        from phase4 import feedback_for, deadline_for, PILOT_TZ
+        from pilot.career import initialize, stale_sources
+        from pilot.phase4 import feedback_for, deadline_for, PILOT_TZ
         private_api = request.endpoint == "my_matches"
         if private_api and not session.get("owner"):
             abort(401)
@@ -290,7 +313,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         results = rank_jobs(candidates, fields, query, personalized and has_profile,
                             bucket={"review":"review","excluded":"excluded"}.get(mode,"recommended"),
                             vector_path=jobpath,owner=session.get("owner"),profile_path=dbpath)
-        from integrations import personal_notices
+        from pilot.integrations import personal_notices
         notices = personal_notices(g.db, session.get("owner"), fields, query, mode, source_filter, job_filter, workplace_filter)
         total_pages = max(1, (len(results) + 24) // 25)
         page = min(total_pages, max(1, request.args.get("page", 1, type=int)))
@@ -315,9 +338,9 @@ def create_app(database=None, secret=None, jobs_database=None):
 
     @app.get("/job/<company>/<job_id>")
     def job_detail(company,job_id):
-        from career import initialize
+        from pilot.career import initialize
         from core.matching import eligibility, needs_academic_review, requirement_evidence
-        from phase4 import deadline_details
+        from pilot.phase4 import deadline_details
         with closing(sqlite3.connect(jobpath)) as jobs:
             initialize(jobs)
             jobs.row_factory=sqlite3.Row
@@ -331,7 +354,7 @@ def create_app(database=None, secret=None, jobs_database=None):
         fields=json.loads(profile["fields"]) if profile and profile["confirmed"] else {}
         conflicts,notes=eligibility(job,fields)
         from core.resume_profile import TECH
-        from job_description import description_points
+        from pilot.job_description import description_points
         points=description_points(job["description"])
         profile_evidence=" ".join(fields.get(key,"") for key in ("skills","projects","experience"))
         skill_evidence=[]
@@ -353,7 +376,7 @@ def create_app(database=None, secret=None, jobs_database=None):
     def sources():
         if not g.operator:
             return render_template("provenance.html")
-        from career import SOURCES, initialize, stale_sources
+        from pilot.career import SOURCES, initialize, stale_sources
         import os
         health, counts = feed_summary()
         with closing(sqlite3.connect(jobpath)) as jobs:
@@ -375,20 +398,20 @@ def create_app(database=None, secret=None, jobs_database=None):
     def refresh_openings():
         if not g.operator:
             abort(403)
-        from career import enqueue_refresh
+        from pilot.career import enqueue_refresh
         enqueue_refresh(jobpath)
         return redirect(url_for("openings"))
 
     @app.route("/discover", methods=["GET","POST"])
     def discover_web():
-        from web_discovery import discover, board_source
+        from pilot.web_discovery import discover, board_source
         import os
         query = request.values.get("q", "").strip()[:200]
         results, message = [], ""
         provider = "Tavily" if os.environ.get("TAVILY_API_KEY") else "Brave" if os.environ.get("BRAVE_SEARCH_API_KEY") else None
         if query and provider and session.get("owner") and request.method == "POST":
             try:
-                from release_limits import reserve_search
+                from pilot.release_limits import reserve_search
                 if reserve_search(g.db, session["owner"]):
                     results = discover(query)
                 else:
@@ -402,8 +425,8 @@ def create_app(database=None, secret=None, jobs_database=None):
     def import_board():
         if "owner" not in session:
             abort(403)
-        from career import SOURCES, initialize, enqueue_refresh
-        from web_discovery import board_source
+        from pilot.career import SOURCES, initialize, enqueue_refresh
+        from pilot.web_discovery import board_source
         from datetime import datetime, timezone
         source = board_source(request.form.get("url", ""))
         if source is None:
@@ -433,7 +456,7 @@ def create_app(database=None, secret=None, jobs_database=None):
 
     @app.post("/logout")
     def logout():
-        from gmail_integration import disconnect
+        from pilot.gmail_integration import disconnect
         disconnect(forget=False)
         session.clear()
         return redirect(url_for("account"))
@@ -462,7 +485,7 @@ def create_app(database=None, secret=None, jobs_database=None):
                     if not EXTRACT_SLOTS.acquire(blocking=False):
                         return "Resume processing is busy.",503,{"Retry-After":"5"}
                     try:
-                        parsed = subprocess.run([sys.executable,str(ROOT/"profile_app.py"),"--extract","resume"+Path(upload.filename).suffix.lower()],input=data,capture_output=True,timeout=20,check=True)
+                        parsed = subprocess.run([sys.executable,"-m","pilot.profile_app","--extract","resume"+Path(upload.filename).suffix.lower()],input=data,capture_output=True,timeout=20,check=True,cwd=str(ROOT),preexec_fn=limit_child)
                     finally:
                         EXTRACT_SLOTS.release()
                     evidence = parsed.stdout.decode("utf-8")
@@ -514,22 +537,22 @@ def create_app(database=None, secret=None, jobs_database=None):
         return render_template("profile.html", groups=GROUPS, multiline=MULTILINE, choices=CHOICES,
                                proposed=proposed, fields=fields, row=row, evidence=evidence,pending=bool(pending),message=message)
 
-    from phase4 import register_phase4
-    from job_description import description_points, highlights
+    from pilot.phase4 import register_phase4
+    from pilot.job_description import description_points, highlights
     app.add_template_filter(description_points, "description_points")
     app.add_template_filter(highlights, "highlights")
     register_phase4(app, dbpath, jobpath)
-    from applications import register_applications
+    from pilot.applications import register_applications
     register_applications(app, dbpath, jobpath)
-    from integrations import register_integrations
+    from pilot.integrations import register_integrations
     register_integrations(app, dbpath)
-    from gmail_integration import register_gmail
+    from pilot.gmail_integration import register_gmail
     register_gmail(app, dbpath)
-    from coach import register_coach
+    from pilot.coach import register_coach
     register_coach(app, dbpath, jobpath)
-    from calendar_view import register_calendar
+    from pilot.calendar_view import register_calendar
     register_calendar(app)
-    from google_login import register_google
+    from pilot.google_login import register_google
     register_google(app)
     from core.privacy import register_privacy
     register_privacy(app)

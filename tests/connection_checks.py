@@ -3,7 +3,7 @@ import os
 from unittest.mock import patch
 from urllib.parse import urlsplit, parse_qs
 
-from gmail_integration import SCOPE
+from pilot.gmail_integration import SCOPE
 
 
 def exercise(t, c):

@@ -1,0 +1,38 @@
+# Production overlay: docker compose -f compose.yaml -f compose.prod.yaml up -d
+#
+# Every secret is required (the ${VAR:?} form refuses to start without it) and
+# nothing but the web tier is published. api/security.py additionally refuses
+# the localdemo password and a weak session secret when CAREER_ENV=production.
+x-secrets: &secrets
+  CAREER_ENV: production
+  CAREER_SESSION_SECRET: ${CAREER_SESSION_SECRET:?Generate a random CAREER_SESSION_SECRET of at least 32 characters}
+  DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:?Set a random POSTGRES_PASSWORD}@db/career
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random POSTGRES_PASSWORD}
+    # read_only: true  # postgres needs /var/run/postgresql and /tmp as tmpfs first
+  migrate:
+    environment: *secrets
+  api:
+    environment:
+      <<: *secrets
+      # Address of the reverse proxy (the web service or an external ingress).
+      # Required so per-address throttles see real clients and not the proxy.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:?Set FORWARDED_ALLOW_IPS to the reverse proxy address}
+    ports: !reset []
+    # Follow-up once parsers are verified against a read-only root:
+    # read_only: true
+    # tmpfs: [/tmp]
+  worker:
+    environment: *secrets
+    # read_only: true
+    # tmpfs: [/tmp]
+  pilot:
+    environment:
+      <<: *secrets
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:?Set FORWARDED_ALLOW_IPS to the reverse proxy address}
+    ports: !reset []
+  web:
+    environment:
+      CAREER_ENV: production

@@ -18,7 +18,7 @@
 | TAVILY_API_KEY, BRAVE_SEARCH_API_KEY | Leave empty to disable external search. |
 | CAREER_PUBLIC_ORIGIN, STRIPE_TEST_KEY, STRIPE_TEST_WEBHOOK, CAREER_TEST_INR_PAISE | Optional test checkout origin, test secrets and integer price. Never set live credentials. |
 | SENTRY_DSN | Optional API error events with request ID only. Leave unset pending privacy approval. |
-| FORWARDED_ALLOW_IPS | Read by uvicorn. Set to the reverse proxy address so API rate limits see real client addresses. Leave unset when the API is reached directly. |
+| FORWARDED_ALLOW_IPS | Read by uvicorn and, when set, enables Flask ProxyFix for the pilot. Set to the reverse proxy address (the web container or ingress) so address throttles see real clients: signed-in throttles are per account, but sign-in and anonymous OAuth starts are per address and would otherwise share one bucket behind the proxy. Required by compose.prod.yaml. Leave unset when the API is reached directly. |
 | GMAIL_REDIRECT | Reference pilot Gmail callback. Production requires an HTTPS value registered with the Gmail client. |
 | PILOT_DATA | Writable directory for the reference pilot's SQLite stores and search cache. Compose mounts /data. |
 
@@ -26,6 +26,10 @@
 For the new workspace, configure CAREER_GOOGLE_LOGIN_CALLBACK and CAREER_GMAIL_CALLBACK with the public HTTPS origin and paths /rest/connections/google/callback and /rest/connections/gmail/callback. Register each redirect with its respective client. The public /rest prefix maps to /api/v1 internally. Link Google while signed in with a password first. Return to /studio/profile after the JSON success response. Mail tokens are temporary, single-process and never included in database backups. Allow each message separately, review its content and supply the original listing URL before import. The sandbox webhook path is /rest/billing/webhook. Verify delivery, refund and cancellation with test credentials before evaluating any pricing.
 
 Inject optional values into the required service only. Do not mount a global secret file in the frontend. Disable raw access logging and limit total request bodies to 2162688 bytes at ingress. Protect the database network. Do not publish the pilot, worker or database directly.
+
+## Production overlay
+
+`docker compose -f compose.yaml -f compose.prod.yaml config` must succeed before any hosted start: the overlay sets CAREER_ENV=production, requires POSTGRES_PASSWORD, CAREER_SESSION_SECRET and FORWARDED_ALLOW_IPS, and unpublishes the api and pilot ports. The API refuses to start in production with the localdemo password, a weak session secret or a non-PostgreSQL DATABASE_URL, and does not serve /docs, /redoc, /openapi.json or the anonymous /api/v1/resumes/extract parser. Session cookies are issued as `__Host-career` in production, so the API must be reached over HTTPS at the site root.
 
 ## Staging on Render or an equivalent container host
 

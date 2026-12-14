@@ -102,7 +102,7 @@ def register_privacy(app):
             )
         if action != "delete" or request.form.get("confirm") != "DELETE":
             abort(400)
-        from gmail_integration import disconnect
+        from pilot.gmail_integration import disconnect
 
         with g.db:
             disconnect()

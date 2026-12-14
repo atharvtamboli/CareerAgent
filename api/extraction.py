@@ -4,6 +4,7 @@ import subprocess
 from pydantic import BaseModel, Field
 
 from core.resume_profile import suggestions
+from core.sandbox import limit_child
 
 
 class Review(BaseModel):
@@ -47,6 +48,7 @@ def scan(raw, page):
         capture_output=True,
         check=True,
         timeout=8,
+        preexec_fn=limit_child,
     ).stdout
     with (
         PyTessBaseAPI(path=os.environ["CAREER_TESSDATA"], lang="eng") as engine,

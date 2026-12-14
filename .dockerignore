@@ -1,5 +1,4 @@
 **
-!*.py
 !alembic.ini
 !requirements.txt
 !core/
@@ -14,10 +13,8 @@
 !ops/*.py
 !worker/
 !worker/*.py
-!static/
-!static/**
-!templates/
-!templates/**
+!pilot/
+!pilot/**
 !frontend/
 !frontend/app/**
 !frontend/public/**

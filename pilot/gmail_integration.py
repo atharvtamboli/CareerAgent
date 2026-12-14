@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from flask import abort, g, redirect, render_template, request, session, url_for
 from cryptography.fernet import Fernet, InvalidToken
-from integrations import PREVIEW_LIFETIME, parse_import
+from pilot.integrations import PREVIEW_LIFETIME, parse_import
 
 SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
 REDIRECT = 'http://127.0.0.1:5050/gmail/callback'

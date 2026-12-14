@@ -2,7 +2,7 @@
 
 import io, os, unittest
 from docx import Document
-from profile_app import extract
+from pilot.profile_app import extract
 from api.extraction import review
 
 

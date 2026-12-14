@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, timedelta
 import tracemalloc
-from career import Posting
+from pilot.career import Posting
 from worker.runner import tick
 
 

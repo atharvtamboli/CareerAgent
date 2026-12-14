@@ -5,6 +5,7 @@ __pycache__/
 .coverage
 .ruff_cache/
 .mypy_cache/
+.pytest_cache/
 
 # Local data, models and secrets never belong in Git
 *.sqlite

@@ -14,7 +14,7 @@ test("search, register, confirm evidence and see matches", async ({
       ),
     ).toBe(true);
     const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect
       .soft(
@@ -77,7 +77,7 @@ test("PostgreSQL profile, kit and deletion", async ({ page }, info) => {
     ),
   ).toBe(true);
   const scan = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect
     .soft(scan.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))

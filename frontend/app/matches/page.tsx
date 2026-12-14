@@ -1,10 +1,13 @@
 "use client";
 import {useState,useEffect,useRef} from "react";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {Dashboard} from "@/components/Dashboard";
 import type {CareerData,SkillState} from "@/lib/types";
 type Answers=Record<string,SkillState>;
 type Journey=CareerData & {saved:string[],progress:{answers?:Answers,done?:string[]}};
 export default function Matches(){
+ const router=useRouter();
  const [data,setData]=useState<Journey>();
  const [saved,save]=useState<string[]>([]);
  const [answers,answer]=useState<Answers>({});
@@ -29,10 +32,10 @@ export default function Matches(){
  if(!r.ok)throw new Error();
  }).catch(()=>setError("Change could not be saved. Reload before continuing."));
  }
- return <><div className="career-nav"><a href="/studio/matches?bucket=excluded">Excluded roles</a><a href="/studio/roles">Saved and dismissed</a><a href="/studio/alerts">In-app alerts</a></div>
- {error&&<p className="review-sheet" role="alert">{error} <a href="/account">Account</a> · <a href="/profile">Profile</a></p>}
+ return <><div className="career-nav"><Link href="/studio/matches?bucket=excluded">Excluded roles</Link><Link href="/studio/roles">Saved and dismissed</Link><Link href="/studio/alerts">In-app alerts</Link></div>
+ {error&&<p className="review-sheet" role="alert">{error} <Link href="/account">Account</Link> · <Link href="/profile">Profile</Link></p>}
  {!data&&!error&&<p role="status">Finding matches…</p>}
- {data&&<Dashboard live data={data} saved={saved} savedOnly={false} showAll={()=>location.assign("/openings")}
+ {data&&<Dashboard live data={data} saved={saved} savedOnly={false} showAll={()=>router.push("/openings")}
  setSaved={value=>{
  const next=typeof value==="function"?value(saved):value;
  for(const key of new Set([...next,...saved]))if(next.includes(key)!==saved.includes(key)){
@@ -42,5 +45,5 @@ export default function Matches(){
  }}
  answers={answers} setAnswers={value=>{const next=typeof value==="function"?value(answers):value;answer(next);persist("progress",{answers:next,done})}}
  done={done} setDone={value=>{const next=typeof value==="function"?value(done):value;complete(next);persist("progress",{answers,done:next})}}
- target={target} setTarget={setTarget} budget={budget} setBudget={setBudget} reset={()=>location.assign("/")}/>}</>
+ target={target} setTarget={setTarget} budget={budget} setBudget={setBudget} reset={()=>router.push("/")}/>}</>
 }
