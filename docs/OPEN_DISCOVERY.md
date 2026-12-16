@@ -57,3 +57,18 @@ References:
 
 No live source, database migration, deployment or end-to-end integration has
 been validated by this initial slice. Existing main is unaffected.
+
+## Shared PostgreSQL refresh
+
+Use the existing DATABASE_URL (postgresql+asyncpg) and run python -m alembic upgrade head.
+Check out https://github.com/mherzog4/job-boards at da7885cff552c513319318f2f31ed23f049f426e
+and run python -m ops.registry PATH/boards.seed.json. Only the audited checksum is accepted.
+The seed is MIT licensed (see job-boards-LICENSE.txt). It contains 60 boards.
+Run python -m worker.review 60 to validate pending boards, then python -m worker.catalogue 10
+to refresh up to ten due approved boards. Repeat until caught up. Each successful scan is due
+again after six hours. Failures retry on later runs with exponential backoff. One advisory lock
+serializes the CLI. Set the repository secret DATABASE_URL to enable hourly refresh against
+the same migrated database. The workflow does not seed or migrate a hosted database.
+Use python -m ops.registry for counts. India requires the word India in location. Remote
+includes explicit remote flags and location labels. Counts overlap and do not imply eligibility.
+Unknown employers remain Unknown. Other discovery links stay in manual review.

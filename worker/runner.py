@@ -1,7 +1,7 @@
 """Only owner-approved, built-in ATS endpoints may be polled."""
 
 import os, signal, time, uuid, json
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from threading import Event
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
@@ -37,10 +37,6 @@ def tick(db, approved, clock=time.time, pull=retrieve):
     stamp = datetime.fromtimestamp(now, timezone.utc)
     token = uuid.uuid4().hex
     with db.transaction():
-        db.execute(
-            "UPDATE catalogue_jobs SET active=false WHERE active AND seen<%s",
-            ((stamp - timedelta(days=7)).isoformat(),),
-        )
         for co in sorted(approved):
             db.execute(
                 "INSERT INTO source_tasks(company,state,next_attempt) VALUES(%s,'queued',%s) ON CONFLICT DO NOTHING",
@@ -89,11 +85,12 @@ def tick(db, approved, clock=time.time, pull=retrieve):
         error = None if rows else "Unavailable or disallowed"
         if rows:
             db.execute(
-                "UPDATE catalogue_jobs SET active=false WHERE company=%s", (company,)
+                "UPDATE catalogue_jobs SET active=false WHERE company=%s AND source_id IS NULL",
+                (company,),
             )
             for row in rows:
                 db.execute(
-                    """INSERT INTO catalogue_jobs VALUES(%(company)s,%(id)s,%(title)s,%(location)s,%(url)s,%(description)s,%(seen)s,true,%(posted_at)s)
+                    """INSERT INTO catalogue_jobs(company,id,title,location,url,description,seen,active,posted_at) VALUES(%(company)s,%(id)s,%(title)s,%(location)s,%(url)s,%(description)s,%(seen)s,true,%(posted_at)s)
                 ON CONFLICT(company,id) DO UPDATE SET title=excluded.title,location=excluded.location,url=excluded.url,description=excluded.description,seen=excluded.seen,posted_at=excluded.posted_at,active=true""",
                     dict(row, seen=stamp.isoformat()),
                 )
