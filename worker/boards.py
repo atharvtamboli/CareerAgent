@@ -71,7 +71,17 @@ def scan(platform, slug):
     res.raise_for_status()
     if res.status_code != 200 or "next" in res.links or "content-range" in res.headers:
         raise ValueError("partial")
-    return url, parse(platform, res.json())
+    data = res.json()
+    rows = parse(platform, data)
+    if rows and platform == "greenhouse" and not rows[0].get("company"):
+        meta = get(url.split("/jobs?", 1)[0])
+        if meta.status_code == 200 and "application/json" in meta.headers.get(
+            "content-type", ""
+        ):
+            rows[0]["company"] = meta.json().get("name")
+    if rows and platform == "ashby" and isinstance(data.get("companyName"), str):
+        rows[0]["company"] = data["companyName"]
+    return url, rows
 
 
 def parse(platform, data):
@@ -128,7 +138,9 @@ def parse(platform, data):
                 else None,
                 description=desc or "",
                 posted_at=posted,
-                company=j.get("company_name") if platform == "greenhouse" else None,
+                company=j.get("company_name")
+                if platform == "greenhouse"
+                else j.get("companyName"),
                 remote=j.get("isRemote") is True
                 or j.get("workplaceType") == "remote"
                 or bool(re.search(r"\bremote\b", loc or "", re.I)),

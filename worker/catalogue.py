@@ -6,7 +6,14 @@ from worker.review import main
 def save(db, src, url, rows):
     sid = src["id"]
     company = src["company"] or (rows and rows[0].get("company")) or "Unknown"
-    if company != "Unknown" and not src["company"]:
+    if src.get("name_verified") is False:
+        company = src["slug"] + " (name unverified)"
+        if db.execute(
+            "SELECT 1 FROM catalogue_jobs WHERE source_id=%s AND company='Unknown' LIMIT 1",
+            (sid,),
+        ).fetchone():
+            company = "Unknown"
+    elif company != "Unknown" and not src["company"]:
         db.execute("UPDATE sources SET company=%s WHERE id=%s", (company, sid))
     keys = []
     values = []

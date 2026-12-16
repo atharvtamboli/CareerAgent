@@ -62,7 +62,7 @@ class Registry(unittest.TestCase):
 
             for policy, returned, reason in (
                 ("India:Example", "Other", "company mismatch"),
-                ("test", None, "missing company"),
+                ("India:Example", None, "company mismatch"),
             ):
                 rows[0]["company"] = returned
                 db.execute(
@@ -75,7 +75,9 @@ class Registry(unittest.TestCase):
                     "SELECT status,error FROM sources JOIN source_health ON source_id=id WHERE slug='testfixture'"
                 ).fetchone()
                 self.assertEqual(result, dict(status="rejected", error=reason))
-            db.execute("UPDATE sources SET status='pending' WHERE slug='testfixture'")
+            db.execute(
+                "UPDATE sources SET policy='test',status='pending' WHERE slug='testfixture'"
+            )
             db.execute("UPDATE source_health SET next_run=now()")
             rows[0]["company"] = "Fixture"
             run(db, 1, None, good, ingest=save)
@@ -90,3 +92,25 @@ class Registry(unittest.TestCase):
             rows.clear()
             run(db, 1, save, good)
             self.assertFalse(active())
+            db.execute("UPDATE sources SET status='pending' WHERE slug='testfixture'")
+            db.execute("UPDATE source_health SET next_run=now()")
+            rows.append(
+                dict(
+                    id="99",
+                    title="Role",
+                    location="Unknown",
+                    url="https://example.org/99",
+                    employment=None,
+                    description="",
+                    posted_at=None,
+                    remote=False,
+                    apply_url=None,
+                )
+            )
+            run(db, 1, None, good, ingest=save)
+            self.assertEqual(
+                db.execute(
+                    "SELECT status,name_verified,company FROM sources WHERE slug='testfixture'"
+                ).fetchone(),
+                dict(status="approved", name_verified=False, company=None),
+            )

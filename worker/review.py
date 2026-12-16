@@ -11,8 +11,8 @@ from ops.registry import REV, report
 from worker.boards import scan
 
 
-def run(db, budget, save=None, pull=scan, platform="", ingest=None):
-    status = "approved" if save else "pending"
+def run(db, budget, save=None, pull=scan, platform="", ingest=None, recover=False):
+    status = "approved" if save else ("rejected" if recover else "pending")
     session = db.execute(
         "INSERT INTO discovery_sessions DEFAULT VALUES RETURNING id"
     ).fetchone()["id"]
@@ -20,9 +20,9 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None):
         with db.transaction():
             src = db.execute(
                 """SELECT s.* FROM sources s LEFT JOIN source_health h ON s.id=h.source_id
-            WHERE status=%s AND (%s='' OR platform=%s) AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
+            WHERE status=%s AND (NOT %s OR h.error='missing company') AND (%s='' OR platform=%s) AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
             ORDER BY h.next_run NULLS FIRST,s.id LIMIT 1 FOR UPDATE OF s SKIP LOCKED""",
-                (status, platform, platform, REV),
+                (status, recover, platform, platform, REV),
             ).fetchone()
             if not src:
                 break
@@ -33,11 +33,12 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None):
                     raise ValueError("empty board")
                 if not save:
                     name = (rows[0].get("company") or "").strip()
-                    if not name:
-                        raise ValueError("missing company")
+                    verified = bool(name and name.casefold() != "unknown")
+                    if not verified:
+                        name = None
                     if src["policy"].startswith("India:"):
                         expected = src["policy"].split(":", 1)[1]
-                        if name.casefold() != expected.casefold():
+                        if not verified or name.casefold() != expected.casefold():
                             raise ValueError("company mismatch")
             except (
                 ValueError,
@@ -76,11 +77,16 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None):
                     save(db, src, url, rows)
                 else:
                     db.execute(
-                        "UPDATE sources SET status='approved',name_verified=true,company=%s WHERE id=%s",
-                        (name, sid),
+                        "UPDATE sources SET status='approved',name_verified=%s,company=%s WHERE id=%s",
+                        (verified, name, sid),
                     )
                     if ingest:
-                        ingest(db, dict(src, company=name), url, rows)
+                        ingest(
+                            db,
+                            dict(src, company=name, name_verified=verified),
+                            url,
+                            rows,
+                        )
                 india = sum(
                     bool(re.search(r"\bindia\b", r["location"], re.I)) for r in rows
                 )
