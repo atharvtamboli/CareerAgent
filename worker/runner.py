@@ -14,18 +14,29 @@ from pilot.phase4 import deadline_for
 
 def retrieve(company):
     _, url = SOURCES[company]
-    robots = RobotFileParser()
-    res = httpx.get(
-        "https://" + urlsplit(url).netloc + "/robots.txt",
-        timeout=6,
-        follow_redirects=False,
-    )
-    if res.status_code != 404:
-        if res.status_code != 200:
-            raise ValueError
-        robots.parse(res.text.splitlines())
-        if not robots.can_fetch("*", url) or (robots.crawl_delay("*") or 0) > 300:
-            raise ValueError
+    from core.open_discovery import ATS_ENDPOINTS
+    from worker.boards import public
+    import re
+
+    public(url)
+    if not any(
+        re.fullmatch(
+            re.escape(t).replace(re.escape("{slug}"), "[a-zA-Z0-9_-]{1,100}"), url
+        )
+        for t in ATS_ENDPOINTS.values()
+    ):
+        robots = RobotFileParser()
+        res = httpx.get(
+            "https://" + urlsplit(url).netloc + "/robots.txt",
+            timeout=6,
+            follow_redirects=False,
+        )
+        if res.status_code != 404:
+            if res.status_code != 200:
+                raise ValueError
+            robots.parse(res.text.splitlines())
+            if not robots.can_fetch("*", url) or (robots.crawl_delay("*") or 0) > 300:
+                raise ValueError
     _, jobs, error = fetch((company, SOURCES[company]))
     if error or not jobs:
         raise ValueError

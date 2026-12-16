@@ -5,13 +5,12 @@ import re
 import socket
 import time
 from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
+
 
 import httpx
 from core.open_discovery import ATS_ENDPOINTS
 
 limits = {}
-rules = {}
 
 
 def public(url):
@@ -56,40 +55,15 @@ def scan(platform, slug):
     if not re.fullmatch("[a-zA-Z0-9_-]{1,100}", slug):
         raise ValueError("slug")
     url = ATS_ENDPOINTS[platform].format(slug=slug)
-    host = urlsplit(url).hostname
-    if host not in rules:
-        rules[host] = RobotFileParser()
-        res = get("https://" + host + "/robots.txt")
-        robot = RobotFileParser()
-        if res.status_code != 404:
-            res.raise_for_status()
-            if res.status_code != 200 or "<html" in res.text.lower():
-                raise ValueError("robots")
-            robot.parse(res.text.splitlines())
-        else:
-            robot.allow_all = True
-        rules[host] = robot
-    robot = rules[host]
-    if not robot.can_fetch("CareerAgent", url):
-        raise ValueError("robots denied")
-    rate = robot.request_rate("CareerAgent")
-    delay = max(2, robot.crawl_delay("CareerAgent") or 0, rate.seconds if rate else 0)
-    if delay > 30:
-        raise ValueError("rate")
-    limits[host] = (
-        limits.get(host, 0) + max(0, delay - 2)
-        if host not in scanned
-        else limits.get(host, 0)
-    )
-    scanned.add(host)
-    res = get(url, delay)
+    # Fixed documented posting endpoints only. No arbitrary or HTML URLs.
+    res = get(url)
+    if "application/json" not in res.headers.get("content-type", "").lower():
+        res.raise_for_status()
+        raise ValueError("expected JSON")
     res.raise_for_status()
     if res.status_code != 200 or "next" in res.links or "content-range" in res.headers:
         raise ValueError("partial")
     return url, parse(platform, res.json())
-
-
-scanned = set()
 
 
 def parse(platform, data):

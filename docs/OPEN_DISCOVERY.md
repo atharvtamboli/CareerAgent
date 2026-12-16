@@ -72,3 +72,12 @@ the same migrated database. The workflow does not seed or migrate a hosted datab
 Use python -m ops.registry for counts. India requires the word India in location. Remote
 includes explicit remote flags and location labels. Counts overlap and do not imply eligibility.
 Unknown employers remain Unknown. Other discovery links stay in manual review.
+
+## Access policy
+
+Only exact JSON templates in ATS_ENDPOINTS use the public API exemption.
+See https://developers.ashbyhq.com/docs/public-job-posting-api,
+https://developers.greenhouse.io/job-board.html and https://github.com/lever/postings-api.
+No exemption for career pages. For HTML, RFC 9309 section 2.3.1.3 permits crawling on
+unavailable robots (4xx). We allow 404 only, defer 429 and deny other errors including
+401/403 and 5xx. No redirects or authentication retries. Never infer permission from a slug.

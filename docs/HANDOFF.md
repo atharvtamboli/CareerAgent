@@ -12,3 +12,4 @@
 - Windows extraction skips unsupported preexec_fn. Local unittest suite 32 passed, 3 skipped. PR 10 merged after green CI.
 - Worker 0006 tested locally. Run python -m worker.catalogue 10 after migration and validation. Hourly Action needs DATABASE_URL secret. Local lifecycle regression passed.
 1. Main 2ef837b Production checks 49868307000 and Release checks 49868306872 passed.
+2. Public API retry approved 27 Ashby and 0 Lever. Eight Ashby and four Lever unresolved.
