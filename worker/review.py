@@ -20,7 +20,7 @@ def run(db, budget, save=None, pull=scan):
         with db.transaction():
             src = db.execute(
                 """SELECT s.* FROM sources s LEFT JOIN source_health h ON s.id=h.source_id
-            WHERE status=%s AND upstream_rev=%s AND coalesce(h.next_run,now())<=now()
+            WHERE status=%s AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
             ORDER BY h.next_run NULLS FIRST,s.id LIMIT 1 FOR UPDATE OF s SKIP LOCKED""",
                 (status, REV),
             ).fetchone()
@@ -30,7 +30,15 @@ def run(db, budget, save=None, pull=scan):
             try:
                 url, rows = pull(src["platform"], src["slug"])
                 if not save and not rows:
-                    raise ValueError("no evidence")
+                    raise ValueError("empty board")
+                if not save:
+                    name = (rows[0].get("company") or "").strip()
+                    if not name:
+                        raise ValueError("missing company")
+                    if src["policy"].startswith("India:"):
+                        expected = src["policy"].split(":", 1)[1]
+                        if name.casefold() != expected.casefold():
+                            raise ValueError("company mismatch")
             except (
                 ValueError,
                 KeyError,
@@ -40,6 +48,22 @@ def run(db, budget, save=None, pull=scan):
                 OSError,
             ) as exc:
                 outcome = type(exc).__name__
+                if isinstance(exc, httpx.HTTPStatusError):
+                    outcome = f"HTTP {exc.response.status_code}"
+                elif str(exc) in (
+                    "unsupported public API",
+                    "empty board",
+                    "missing company",
+                    "company mismatch",
+                    "count",
+                    "incomplete",
+                    "expected JSON",
+                ):
+                    outcome = str(exc)
+                if not save:
+                    db.execute(
+                        "UPDATE sources SET status='rejected' WHERE id=%s", (sid,)
+                    )
                 db.execute(
                     """INSERT INTO source_health(source_id,last_failure,error,failures,next_run)
                 VALUES(%s,now(),%s,1,now()+interval '5 min')
@@ -53,7 +77,7 @@ def run(db, budget, save=None, pull=scan):
                 else:
                     db.execute(
                         "UPDATE sources SET status='approved',company=coalesce(company,%s) WHERE id=%s",
-                        (rows[0].get("company"), sid),
+                        (name, sid),
                     )
                 india = sum(
                     bool(re.search(r"\bindia\b", r["location"], re.I)) for r in rows

@@ -47,6 +47,8 @@ class Registry(unittest.TestCase):
                     ],
                 )
 
+            rows[0]["company"] = "Fixture"
+
             def good(*args):
                 return "https://example.org", rows
 

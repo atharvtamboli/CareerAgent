@@ -54,6 +54,8 @@ def get(url, delay=2):
 def scan(platform, slug):
     if not re.fullmatch("[a-zA-Z0-9_-]{1,100}", slug):
         raise ValueError("slug")
+    if platform not in ATS_ENDPOINTS:
+        raise ValueError("unsupported public API")
     url = ATS_ENDPOINTS[platform].format(slug=slug)
     # Fixed documented posting endpoints only. No arbitrary or HTML URLs.
     res = get(url)
