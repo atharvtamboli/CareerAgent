@@ -530,4 +530,3 @@ These are the package names and versions in [frontend/package-lock.json](../fron
 
 - `@fontsource-variable/dm-sans@5.3.1`
 - `@fontsource/jersey-10@5.3.1`
-
