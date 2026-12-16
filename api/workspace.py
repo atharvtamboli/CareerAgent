@@ -246,7 +246,7 @@ def resume(
             check=True,
             timeout=20,
             cwd=str(Path(__file__).resolve().parents[1]),
-            preexec_fn=limit_child,
+            preexec_fn=limit_child if os.name == "posix" else None,
         ).stdout.decode()
     except subprocess.SubprocessError:
         raise HTTPException(422, "Unable to read resume")

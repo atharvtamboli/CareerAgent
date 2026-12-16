@@ -48,7 +48,7 @@ def scan(raw, page):
         capture_output=True,
         check=True,
         timeout=8,
-        preexec_fn=limit_child,
+        preexec_fn=limit_child if os.name == "posix" else None,
     ).stdout
     with (
         PyTessBaseAPI(path=os.environ["CAREER_TESSDATA"], lang="eng") as engine,
