@@ -485,7 +485,7 @@ def create_app(database=None, secret=None, jobs_database=None):
                     if not EXTRACT_SLOTS.acquire(blocking=False):
                         return "Resume processing is busy.",503,{"Retry-After":"5"}
                     try:
-                        parsed = subprocess.run([sys.executable,"-m","pilot.profile_app","--extract","resume"+Path(upload.filename).suffix.lower()],input=data,capture_output=True,timeout=20,check=True,cwd=str(ROOT),preexec_fn=limit_child)
+                        parsed = subprocess.run([sys.executable,"-m","pilot.profile_app","--extract","resume"+Path(upload.filename).suffix.lower()],input=data,capture_output=True,timeout=20,check=True,cwd=str(ROOT),preexec_fn=limit_child if sys.platform != "win32" else None)
                     finally:
                         EXTRACT_SLOTS.release()
                     evidence = parsed.stdout.decode("utf-8")
@@ -574,5 +574,3 @@ if __name__ == "__main__":
         if key:
             os.environ["TAVILY_API_KEY"] = key
     create_app().run(host="127.0.0.1", port=5050)
-
-

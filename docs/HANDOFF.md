@@ -9,3 +9,4 @@
 - Live demo: Pages deployed the synthetic static export from main. The public HEAD request returned HTTP 200 in run 49167320661.
 - PR #10 candidate-only adapters formatted for CI. Registry input mherzog4/job-boards MIT da7885cff552c513319318f2f31ed23f049f426e. CC BY-NC aggregator excluded.
 - Registry 0005 upgraded/downgraded locally. Run python -m ops.registry ../boards/boards.seed.json from pinned checkout then python -m worker.review 60. Ashby robots 401 stays pending.
+- Windows extraction skips unsupported preexec_fn. Local unittest suite 32 passed, 3 skipped. PR 10 merged after green CI.
