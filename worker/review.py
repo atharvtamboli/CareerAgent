@@ -76,7 +76,7 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None):
                     save(db, src, url, rows)
                 else:
                     db.execute(
-                        "UPDATE sources SET status='approved',company=coalesce(company,%s) WHERE id=%s",
+                        "UPDATE sources SET status='approved',name_verified=true,company=%s WHERE id=%s",
                         (name, sid),
                     )
                     if ingest:

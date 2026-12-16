@@ -18,6 +18,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 
 class Opening(BaseModel):
+    name_verified: bool | None = None
+    board_slug: str | None = None
     posted_at: str | None = None
     verification: str = "unknown"
     source_links: list[str] = []
@@ -256,6 +258,8 @@ def create_api(path: Path) -> FastAPI:
                 Opening(
                     **base,
                     posted_at=row.get("posted_at"),
+                    name_verified=row.get("name_verified"),
+                    board_slug=row.get("slug"),
                     verification=row.get("verification") or "unknown",
                     source_links=links,
                 )
@@ -295,7 +299,11 @@ def create_api(path: Path) -> FastAPI:
         if row is None:
             raise HTTPException(404, "Opening unavailable")
         return OpeningDetail(
-            **opening_record(row), description=(row[5] or "")[:100000], last_seen=row[6]
+            **opening_record(row),
+            name_verified=row[7] if postgres else None,
+            board_slug=row[8] if postgres else None,
+            description=(row[5] or "")[:100000],
+            last_seen=row[6],
         )
 
     return app

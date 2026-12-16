@@ -43,7 +43,7 @@ class Catalogue:
             )
             records = await db.execute(
                 text("""SELECT company,id,title,location,url,posted_at,verification,
-                employment_type,apply_url,remote FROM catalogue_jobs
+                employment_type,apply_url,remote,s.name_verified,s.slug FROM catalogue_jobs LEFT JOIN (SELECT id AS sid,name_verified,slug FROM sources) s ON s.sid=source_id
                 WHERE active AND (:employer='' OR lower(company)=lower(:employer))
                 ORDER BY company COLLATE "C",id COLLATE "C" """),
                 dict(employer=employer),
@@ -51,7 +51,7 @@ class Catalogue:
             return records.mappings().all(), failed
 
     async def detail(self, company, job_id):
-        statement = text("""SELECT company,id,title,location,url,description,seen FROM catalogue_jobs
+        statement = text("""SELECT company,id,title,location,url,description,seen,s.name_verified,s.slug FROM catalogue_jobs LEFT JOIN (SELECT id AS sid,name_verified,slug FROM sources) s ON s.sid=source_id
             WHERE active AND company=:company AND id=:job_id""")
         async with self.engine.connect() as db:
             return (

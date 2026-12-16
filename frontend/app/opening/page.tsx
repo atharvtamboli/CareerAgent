@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 type Opening = {
   title: string;
+  name_verified?: boolean | null;
+  board_slug?: string;
   company: string;
   location: string;
   description: string;
@@ -33,7 +35,7 @@ export default async function OpeningPage(
     <main id="main" className="review-sheet">
       <Link href="/openings">Back to openings</Link>
       <h1>{opening.title}</h1>
-      <p>{opening.company} · {opening.location || "Location unspecified"}</p>
+      <p>{opening.name_verified === false ? (opening.board_slug || "Unknown") + " (name unverified)" : opening.company} · {opening.location || "Location unspecified"}</p>
       {opening.last_seen && <p>Last seen in employer feed {opening.last_seen}</p>}
       {opening.employer_url && <p><a href={opening.employer_url} rel="noopener noreferrer">View employer listing</a></p>}
       <p><Link href={"/studio/job?"+new URLSearchParams({company,jid:job_id})}>Save, practice or prepare application</Link></p><h2>Job description</h2>
@@ -41,4 +43,3 @@ export default async function OpeningPage(
     </main>
   );
 }
-

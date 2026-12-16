@@ -22,6 +22,8 @@ type Job = {
   url: string;
   description: string;
   employer_url?: string;
+  name_verified?: boolean | null;
+  board_slug?: string;
   verification?: string;
   posted_at?: string;
   source_links?: string[];
@@ -587,7 +589,7 @@ export default function Workspace({ section }: { section: string[] }) {
                     <li key={i}>
                       <small>
                         {[
-                          j.company,
+                          j.name_verified === false ? (j.board_slug || "Unknown") + " (name unverified)" : j.company,
                           j.location,
                           j.due,
                           j.created &&
