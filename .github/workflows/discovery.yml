@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Require catalogue connection
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Set DATABASE_URL in Settings > Secrets and variables > Actions before refreshing."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -21,9 +29,28 @@ jobs:
       - name: Refresh up to ten due sources
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BOARD_REQUEST_LIMIT: '10'
+        run: timeout 300s python -m worker.catalogue 10
+  keepalive:
+    if: github.event_name == 'schedule'
+    needs: refresh
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Monthly worker heartbeat on a dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$DATABASE_URL" ]; then
-            python -m worker.catalogue 10
-          else
-            echo "::notice::DATABASE_URL is unset. No refresh attempted."
-          fi
+          set -eu
+          [ "$(date -u +%d%H)" = "0112" ] || exit 0
+          repo="repos/$GITHUB_REPOSITORY"
+          branch=automation/catalogue-heartbeat
+          gh api "$repo/git/ref/heads/$branch" >/dev/null 2>&1 ||
+            gh api -X POST "$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$GITHUB_SHA" >/dev/null
+          path="$repo/contents/.catalogue-heartbeat"
+          sha=$(gh api "$path?ref=$branch" --jq .sha 2>/dev/null || true)
+          args=()
+          if [ -n "$sha" ]; then args=(-f "sha=$sha"); fi
+          gh api -X PUT "$path" -f branch="$branch" -f message="Record monthly catalogue refresh" -f content="$(date -u +%F | base64)" "${args[@]}" >/dev/null

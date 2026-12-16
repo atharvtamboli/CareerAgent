@@ -16,6 +16,9 @@ def save(db, src, url, rows):
         values.append(
             dict(
                 row,
+                description=row["description"]
+                .encode("utf-8")[:8192]
+                .decode("utf-8", "ignore"),
                 key=key,
                 sid=sid,
                 platform=src["platform"],

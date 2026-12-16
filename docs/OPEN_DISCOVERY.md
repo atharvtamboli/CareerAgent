@@ -81,3 +81,33 @@ https://developers.greenhouse.io/job-board.html and https://github.com/lever/pos
 No exemption for career pages. For HTML, RFC 9309 section 2.3.1.3 permits crawling on
 unavailable robots (4xx). We allow 404 only, defer 429 and deny other errors including
 401/403 and 5xx. No redirects or authentication retries. Never infer permission from a slug.
+
+## Owner setup for a hosted database
+
+1. In Neon create a Free project, select the database and role under Connect, disable pooling and copy the direct PostgreSQL URI. Keep TLS required. Never paste credentials into chat, git, logs or a workflow file.
+2. On GitHub open Settings > Secrets and variables > Actions > New repository secret. Save the direct postgresql:// URI as DATABASE_URL. Use the same database for FastAPI.
+3. From a clean checkout of main with Python 3.12 and a virtual environment, run the following in PowerShell. Enter the same direct URI at the hidden prompt. The migration uses asyncpg and the worker uses psycopg.
+
+```powershell
+python -m pip install -r api/requirements.txt
+$uri = Read-Host 'Direct Neon URI' -AsSecureString
+$env:DATABASE_URL = [Net.NetworkCredential]::new('', $uri).Password
+$direct = $env:DATABASE_URL
+$env:DATABASE_URL = ($direct.Split('?')[0] -replace '^postgresql://','postgresql+asyncpg://') + '?ssl=require'
+python -m alembic upgrade head
+if ($LASTEXITCODE) { throw 'Migration failed' }
+$env:DATABASE_URL = $direct
+git clone https://github.com/mherzog4/job-boards ../boards
+git -C ../boards checkout da7885cff552c513319318f2f31ed23f049f426e
+python -m ops.registry ../boards/boards.seed.json
+python -m ops.expand
+python -m worker.review 60
+python -m ops.registry
+Remove-Item Env:DATABASE_URL
+Remove-Variable direct,uri
+```
+
+4. Repeat review before clearing the environment for any remaining pending batches. Only boards returning names qualify on a new installation. Local approvals are not copied.
+5. Open Actions > Refresh public boards > Run workflow > main. Check the counts and logs. Each hourly run permits 10 boards, 10 API requests, 300 worker seconds and eight minutes including setup. Missing configuration fails explicitly.
+6. The first day of each month at 12 UTC a successful scheduled run attempts a heartbeat commit on automation/catalogue-heartbeat. This needs repository write permission for that job only. Check Actions monthly for missed schedules or disabled workflows. No protected settings are changed.
+7. Each refreshed description is capped at 8 KiB. Monitor Neon storage including indexes and closed rows. A per-row cap cannot guarantee a fixed total size. Pause expansion before hitting the free quota.

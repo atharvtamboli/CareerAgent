@@ -14,3 +14,4 @@
 1. Main 2ef837b Production checks 49868307000 and Release checks 49868306872 passed.
 2. Public API retry approved 27 Ashby and 0 Lever. Eight Ashby and four Lever unresolved.
 3. CC-MAIN-2026-47 returned 303 Ashby slugs and four 504s. Top 50 in docs/COVERAGE.md. Batch validation ongoing. No page content retained.
+4. Added secret guard, ten-request cap, timeout, monthly branch heartbeat and 8 KiB descriptions. Workflow parsed locally. No deployment.

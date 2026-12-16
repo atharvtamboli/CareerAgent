@@ -1,6 +1,7 @@
 """Strict, serialized public-board scans. No arbitrary request destinations."""
 
 import ipaddress
+import os
 import re
 import socket
 import time
@@ -11,6 +12,7 @@ import httpx
 from core.open_discovery import ATS_ENDPOINTS
 
 limits = {}
+remaining = int(os.getenv("BOARD_REQUEST_LIMIT", "60"))
 
 
 def public(url):
@@ -30,6 +32,10 @@ def public(url):
 
 
 def get(url, delay=2):
+    global remaining
+    if remaining <= 0:
+        raise RuntimeError("Request budget exhausted")
+    remaining -= 1
     host = public(url)
     wait = limits.get(host, 0) - time.monotonic()
     if wait > 30:
