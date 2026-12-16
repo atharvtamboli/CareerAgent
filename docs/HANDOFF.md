@@ -24,3 +24,4 @@ Phase 3.1 Main ccf2d42 release 49873790758 and production 49873790769 passed.
 Phase 3.2 See docs/NAME_AUDIT.md. 90 named boards, 89 distinct names, 30 legacy unverified. Migration 0008 exercised locally.
 Phase 3.3 Revalidated 268 prior missing-name Ashby boards, approved 268 with 9887 postings and zero rejected. Slug labels remain unverified.
 Phase 3.4 Workable Persado returned one posting and SmartRecruiters returned two on live JSON probes. Pagination and partial-response tests passed.
+Phase 3.5 All 12 prefix queries for Lever Workable SmartRecruiters returned 504 across CC-MAIN-2026-47 and 43. No new slugs. Retry python -m ops.cdx_retry.

@@ -24,7 +24,7 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None, recover=Fals
         with db.transaction():
             src = db.execute(
                 """SELECT s.* FROM sources s LEFT JOIN source_health h ON s.id=h.source_id
-            WHERE status=%s AND (NOT %s OR h.error='missing company') AND (%s='' OR platform=%s) AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
+            WHERE status=%s AND (NOT %s OR h.error='missing company') AND (%s='' OR platform=%s) AND upstream_rev IN (%s,'CC-MAIN-2026-47','CC-MAIN-2026-43','india-v1') AND coalesce(h.next_run,now())<=now()
             ORDER BY h.next_run NULLS FIRST,s.id LIMIT 1 FOR UPDATE OF s SKIP LOCKED""",
                 (status, recover, platform, platform, REV),
             ).fetchone()

@@ -29,3 +29,13 @@ if __name__ == "__main__":
             for platform, slugs in json.loads(path.read_text()).items():
                 for slug in slugs:
                     add(db, platform, slug, "Common Crawl URL only", INDEX)
+
+        retry = Path("ops/retry_slugs.json")
+        if retry.exists():
+            from ops.cdx_retry import INDEXES
+
+            for key, values in json.loads(retry.read_text()).items():
+                index, platform, _ = key.split("/")
+                if index in INDEXES:
+                    for value in values:
+                        add(db, platform, value, "Common Crawl URL only", index)
