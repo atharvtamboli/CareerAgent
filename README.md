@@ -1,79 +1,64 @@
-# CareerAgent × JobBloom
+# CareerAgent
 
-**Source-available for review, not licensed for redistribution.** See [third-party notices](NOTICE/THIRD_PARTY.md).
+CareerAgent is a portfolio project that brings public employer openings into one searchable catalogue alongside a local résumé and application workspace.
 
-Find real student openings, check eligibility and build applications you control. Your pixel explorer walks you from résumé review to a shortlist, a skill inventory and a practice plan.
+![Original JobBloom walkthrough with a fictional student](docs/resume-demo.gif)
 
-[Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](docs/FEATURE_PARITY.md) · [Migration notes](docs/ARCHITECTURE.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
+[Open the interactive demo](https://atharvtamboli.github.io/CareerAgent/). Demo profiles and matched jobs are synthetic.
 
-## Try the journey
+## What it does
 
-Choose **Explore demo** to walk through the crossing, inspect sample roles, bookmark one and change your study budget. The static preview uses synthetic student and match data. Its employer directory links to real careers pages. Sign-in, uploads and live alerts run only in the full app.
+- Reviews public applicant tracking system (ATS) boards, ingests permitted listings, and keeps the original employer links and source status.
+- Normalizes locations, groups likely duplicate listings, and lets users search the shared catalogue by role, company and location.
+- Supports local résumé review and an application workspace. The legacy Flask pilot has its own account and storage.
 
-### From résumé to a shortlist
+## Architecture
 
-![Original JobBloom résumé walkthrough with a fictional student](docs/resume-demo.gif)
+```mermaid
+flowchart LR
+    ATS["Public ATS feeds"] --> Worker["Python worker"]
+    Worker --> Catalog["PostgreSQL"]
+    Web["Next.js workspace"] --> API["FastAPI"]
+    API --> Catalog
+    Web --> Pilot["Flask pilot"]
+    Pilot --> Local["SQLite"]
+    Demo["GitHub Pages demo"] --> Fixtures["Synthetic profiles and matches"]
+```
 
-The GIFs show the original [JobBloom](https://github.com/AmanKumarChouhan/jobbloom) experience. In the integrated app, sign in first and confirm your details before matching. Check the eligibility review card and excluded roles before relying on a recommendation.
+## Tech stack
 
-### Find new openings
+Next.js, React, TypeScript, FastAPI, Flask, Python, PostgreSQL, Alembic, SQLite and Docker Compose. GitHub Actions runs the checks. GitHub Pages serves the isolated static demo.
 
-![Original JobBloom employer and job alerts walkthrough](docs/jobbloom-demo.gif)
+## Run locally
 
-Search by employer, role, city or posting window. Undated jobs are available under **All**. Check the employer page before applying. LinkedIn links help find people and alumni. CareerAgent never submits an application.
+With Docker Compose v2, run this from the repository root to start Next.js, FastAPI, Flask, the worker and PostgreSQL.
 
-## Start the full app
-
-From the repository root, run this command with Docker Compose v2 to start Flask, FastAPI, the worker, Next.js and PostgreSQL.
-
-~~~sh
+```sh
 docker compose up --build -d
-~~~
+```
 
-Open [CareerAgent](http://127.0.0.1:3100) and check [API readiness](http://127.0.0.1:8000/readyz). The migration job should exit successfully. The worker needs internet access and may take several minutes. Check its status with **docker compose logs worker**. Stop with **docker compose down**. Database volumes persist. Open the [legacy Flask workspace](http://127.0.0.1:5050) for its separate SQLite account and screens.
+Open [Next.js](http://127.0.0.1:3100), [FastAPI readiness](http://127.0.0.1:8000/readyz) or [the Flask pilot](http://127.0.0.1:5050). The local catalogue starts empty unless seeded or populated. See the single [.env.example](.env.example) for optional settings and [architecture](docs/ARCHITECTURE.md) for an isolated run.
 
-1. Open **Account** and register with an email and a password of at least 12 characters.
-2. Return to **Journey**. Choose a PDF and select **Find real jobs**. Use **Profile** instead for DOCX or TXT. Correct the suggestions and confirm. The server retains extracted evidence for review. Never upload a résumé to the static demo.
-3. Check **Matches**, bookmark roles and explore skill suggestions. Open **Application kit** to review the listing, build practice tasks and prepare a draft. Save a reviewed version before downloading DOCX.
-4. Use **Applications** for status updates, **Agenda** for ICS, **Inbox** for campus notices and **Privacy** for password-confirmed export or deletion.
+## Tests and CI
 
-## Configure the pilot
+[![Production checks](https://github.com/atharvtamboli/CareerAgent/actions/workflows/production.yml/badge.svg?branch=main)](https://github.com/atharvtamboli/CareerAgent/actions/workflows/production.yml) [![Release checks](https://github.com/atharvtamboli/CareerAgent/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/atharvtamboli/CareerAgent/actions/workflows/release.yml)
 
-Use [.env.example](.env.example) as a reference. Keep secrets outside Git. Normal startup requests Cloudflare, Palantir and Razorpay. Set CAREER_APPROVED_SOURCES to an empty value to disable polling or supply a comma-separated list of reviewed registry names. A directory listing does not imply an active feed. Keep CAREER_FIXTURES at 0. Use 1 only in a separate disposable development stack.
+CI defines Python integration and security checks, PostgreSQL migration rehearsal, a Compose and browser smoke test, a frontend build and dependency and credential scans. For a focused local regression check, use `python -m pytest -q tests/bloom tests/security_checks.py` after installing [test requirements](requirements-test.txt). See the [handoff](docs/HANDOFF.md) for recorded results.
 
-| Component | Address and scope |
-|---|---|
-| Next.js | 127.0.0.1 port 3100. Browser requests use the same-origin /rest proxy |
-| FastAPI | 127.0.0.1 port 8000. [API docs](http://127.0.0.1:8000/docs) |
-| Worker | No inbound port. Publishes jobs, matches and deadline alerts to PostgreSQL |
-| Flask | 127.0.0.1 port 5050. Legacy SQLite pilot, separate accounts and session |
-| PostgreSQL | Internal port 5432. Alembic upgrades on startup |
+## What I built and learned
 
-Optional providers include Google login, Gmail, Tavily, Brave, MiniLM, Ollama and sandbox billing. Web discovery remains in the legacy pilot. The hosted API uses PostgreSQL text ranking and optional local embeddings. Without an installed model, deterministic ranking still runs. CAREER_OPERATOR_IDS restricts source administration. Do not expose this development stack publicly.
+- Connected board review, ingestion, deduplication and search while preserving original posting links and name verification status.
+- Integrated the JobBloom pixel frontend with the CareerAgent workspace and kept the static walkthrough separate from private services.
+- Built audit and review tools for source coverage, link integrity, relevant results and duplicate candidates. Fetch success, organization identity and search accuracy each need their own evidence.
 
-### Notifications
+## Limitations
 
-Save a watchlist and opt into 30-minute checks. Grant desktop permission only if wanted. The worker runs independently. For optional ntfy delivery, run **python -m ops.job_alert** as an ordinary user on the API host with CAREER_NTFY_TOPIC (a private random topic with 24–64 URL-safe characters) and CAREER_ALERT_SESSION (a current local session) supplied through a secure process environment. Never share or commit session values. Use an ordinary user scheduler every 30 minutes and renew expired sign-ins. The helper verifies a pinned upstream script and invokes only its ntfy function. The notification contains a count. Delivery is at most once across desktop and phone. A delivery failure leaves the in-app record available.
+- **India coverage is thin.** The recorded local snapshot had 497 India-labelled source listings out of 24,077 (2.06%). Coverage is skewed toward overseas public ATS listings, and a missing India label does not establish a foreign location or user eligibility.
+- **Source exclusions.** CareerAgent has no permitted feeds for Internshala, Naukri, LinkedIn or Wellfound and does not scrape them.
+- **Employer identity.** The snapshot marked 298 of 391 approved boards (76.21%) as having unverified employer names. The UI labels those boards.
+- **Accuracy.** Independent precision and recall remain unmeasured pending owner labels. Synthetic and self-made regression data exercise known cases and do not establish accuracy.
+- **Link integrity.** In a recorded 200-link sample, 136 returned a direct 2xx and 64 returned 301, 302, 303, 307 or 308. The check counted redirects separately and did not follow the targets. It recorded zero 404/410 and zero inconclusive results. The sample does not establish current vacancy status.
+- **Hosting and private data.** The full app is not production-hosted. The Flask pilot stores private data on SQLite. Hosted private flows, Google/Gmail login and OCR are unverified.
+- **Status and licence.** This is a frozen portfolio project, not a commercial product. The source is available for review, not licensed for redistribution. The project licence and written JobBloom permission are pending.
 
-## Verify a change
-
-Use Python 3.11 and Node 22. In a clean virtual environment run
-
-~~~sh
-python -m pip install -r requirements-test.txt
-python -m pip check
-python -m pytest -q tests/bloom
-python -m unittest discover -s tests -p "*.py"
-cd frontend
-npm ci
-npm run lint
-npm run typecheck
-npm run build
-npm audit
-npx playwright install chromium
-npm test
-~~~
-
-For the PostgreSQL rehearsal, set CAREER_TEST_DATABASE_URL to an **empty disposable** postgresql+asyncpg database. The browser suite expects a separate fixture stack at TEST_ORIGIN with CAREER_FIXTURES=1 and polling disabled. Never run those checks against student data. Build the Pages artifact with **node pages.mjs** from frontend. Serve its .pages/out directory under /CareerAgent/.
-
-[Private data](docs/SOURCE_POLICY.md#private-data) · [Limitations](docs/LIMITATIONS.md) · [License notice](LICENSE)
+[Architecture](docs/ARCHITECTURE.md) · [Limitations](docs/LIMITATIONS.md) · [Source policy](docs/SOURCE_POLICY.md) · [Open discovery and evaluation](docs/OPEN_DISCOVERY.md) · [Feature parity](docs/FEATURE_PARITY.md) · [Handoff](docs/HANDOFF.md) · [Third-party notices](NOTICE/THIRD_PARTY.md)
