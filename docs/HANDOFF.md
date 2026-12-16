@@ -8,3 +8,4 @@
 - Chrome Playwright: 32 tests passed in Production checks run 49166949506 against the Compose stack.
 - Live demo: Pages deployed the synthetic static export from main. The public HEAD request returned HTTP 200 in run 49167320661.
 - PR #10 candidate-only adapters formatted for CI. Registry input mherzog4/job-boards MIT da7885cff552c513319318f2f31ed23f049f426e. CC BY-NC aggregator excluded.
+- Registry 0005 upgraded/downgraded locally. Run python -m ops.registry ../boards/boards.seed.json from pinned checkout then python -m worker.review 60. Ashby robots 401 stays pending.
