@@ -1,0 +1,148 @@
+{
+  "titles": [
+    "Machine Learning Intern",
+    "ML Engineer",
+    "Generative AI Internship",
+    "GenAI Engineer",
+    "Natural Language Processing Intern",
+    "NLP Scientist",
+    "Large Language Model Intern",
+    "LLM Engineer",
+    "Retrieval-Augmented Generation Internship",
+    "RAG Engineer",
+    "Software Engineer Intern",
+    "SDE II",
+    "Data Scientist",
+    "Data Science Intern",
+    "Computer Vision Intern",
+    "CV Researcher",
+    "AI Intern",
+    "Artificial Intelligence Researcher",
+    "Storage Engineer",
+    "HTML Developer"
+  ],
+  "queries": {
+    "ML": [
+      0,
+      1
+    ],
+    "machine learning": [
+      0,
+      1
+    ],
+    "ml intern": [
+      0
+    ],
+    "Machine learning internship": [
+      0
+    ],
+    "ml engineer": [
+      1
+    ],
+    "GenAI": [
+      2,
+      3
+    ],
+    "gen ai intern": [
+      2
+    ],
+    "generative AI": [
+      2,
+      3
+    ],
+    "GenAI Engineer": [
+      3
+    ],
+    "NLP": [
+      4,
+      5
+    ],
+    "nlp internship": [
+      4
+    ],
+    "natural language processing scientist": [
+      5
+    ],
+    "llm": [
+      6,
+      7
+    ],
+    "LLMs intern": [
+      6
+    ],
+    "large language models engineer": [
+      7
+    ],
+    "RAG": [
+      8,
+      9
+    ],
+    "retrieval augmented generation intern": [
+      8
+    ],
+    "RAG Engineer": [
+      9
+    ],
+    "SDE": [
+      10,
+      11
+    ],
+    "software engineer internship": [
+      10
+    ],
+    "DS": [
+      12,
+      13
+    ],
+    "data science internship": [
+      13
+    ],
+    "cv": [
+      14,
+      15
+    ],
+    "computer vision intern": [
+      14
+    ],
+    "CV researcher": [
+      15
+    ],
+    "AI intern": [
+      2,
+      16
+    ],
+    "Artificial intelligence researcher": [
+      17
+    ],
+    "Storage": [
+      18
+    ],
+    "HTML": [
+      19
+    ],
+    "ML Pune": [
+      0
+    ],
+    "NLP Bengaluru": [
+      5
+    ],
+    "LLM India": [
+      6,
+      7
+    ],
+    "remote RAG": [
+      9
+    ],
+    "ML remote": [
+      1
+    ],
+    "AI Chennai": [],
+    "nursing intern": [],
+    "RAG analyst": [],
+    "frontend designer": [],
+    "machine learning London": [],
+    "GenAI Pune": [
+      2
+    ]
+  }
+}

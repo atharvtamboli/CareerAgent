@@ -17,3 +17,4 @@
 4. Added secret guard, ten-request cap, timeout, monthly branch heartbeat and 8 KiB descriptions. Workflow parsed locally. No deployment.
 5. Forty synthetic labelled vacancy pairs returned 20 true positives and zero false positives. Unknown identities stay separate.
 6. Apply 0007_search before serving. Six local PostgreSQL API smoke requests returned 200 and frontend typecheck passed. Remote flags and apply URLs populate on refresh.
+7. Synthetic relevance fixture with 40 queries returned 47 true positives, zero false positives and zero misses.
