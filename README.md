@@ -1,5 +1,7 @@
 # CareerAgent × JobBloom
 
+**Source-available for review, not licensed for redistribution.** See [third-party notices](NOTICE/THIRD_PARTY.md).
+
 Find real student openings, check eligibility and build applications you control. Your pixel explorer walks you from résumé review to a shortlist, a skill inventory and a practice plan.
 
 [Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](docs/FEATURE_PARITY.md) · [Migration notes](docs/ARCHITECTURE.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
