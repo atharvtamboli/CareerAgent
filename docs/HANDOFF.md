@@ -11,3 +11,4 @@
 - Registry 0005 upgraded/downgraded locally. Run python -m ops.registry ../boards/boards.seed.json from pinned checkout then python -m worker.review 60. Ashby robots 401 stays pending.
 - Windows extraction skips unsupported preexec_fn. Local unittest suite 32 passed, 3 skipped. PR 10 merged after green CI.
 - Worker 0006 tested locally. Run python -m worker.catalogue 10 after migration and validation. Hourly Action needs DATABASE_URL secret. Local lifecycle regression passed.
+1. Main 2ef837b Production checks 49868307000 and Release checks 49868306872 passed.
