@@ -45,11 +45,25 @@ Open [Next.js](http://127.0.0.1:3100), [FastAPI readiness](http://127.0.0.1:8000
 
 CI defines Python integration and security checks, PostgreSQL migration rehearsal, a Compose and browser smoke test, a frontend build and dependency and credential scans. For a focused local regression check, use `python -m pytest -q tests/bloom tests/security_checks.py` after installing [test requirements](requirements-test.txt). See the [handoff](docs/HANDOFF.md) for recorded results.
 
-## What I built and learned
+## Project wrap-up
 
-- Connected board review, ingestion, deduplication and search while preserving original posting links and name verification status.
-- Integrated the JobBloom pixel frontend with the CareerAgent workspace and kept the static walkthrough separate from private services.
-- Built audit and review tools for source coverage, link integrity, relevant results and duplicate candidates. Fetch success, organization identity and search accuracy each need their own evidence.
+We wrapped up active development on 17 December 2026. CareerAgent began with a problem we faced as students. Internships were scattered across employer sites, placement notices and email, and a promising listing could still be a poor fit for our graduation year, location or experience. We wanted one place to find openings, understand the requirements and prepare an application we could stand behind.
+
+### What we built
+
+1. **A local student pilot.** We started with Flask and SQLite, collecting public employer postings and pairing them with a resume profile the student could correct and confirm. We added eligibility explanations, keyword and optional MiniLM matching, saved jobs, deadline alerts, private campus and email imports, reviewed DOCX application drafts, a tracker and calendar export.
+2. **The JobBloom integration.** We brought JobBloom's pixel journey into a Next.js workspace and connected resume review, eligibility, bookmarks, skill inventory and learning plans to the application flow. We added FastAPI, PostgreSQL migrations and a background worker, rehearsed the stack locally with Docker Compose, and published a static walkthrough on GitHub Pages.
+3. **Discovery without a paid search API.** We expanded beyond the initial employer feeds using an open board registry, Common Crawl for candidate discovery and public ATS endpoints for validation. We added board approval, source health and refresh checks, vacancy grouping, and employer and location filters that preserve posting provenance.
+4. **A measurable handoff.** The final local snapshot recorded **391 approved boards and 24,077 active listing rows**, including **497 India-labelled** and **9,157 remote-labelled** rows. A vacancy can appear on multiple boards. We left review sheets for live search relevance and duplicate grouping, along with the results of a 200-link sample. See the [discovery and evaluation notes](docs/OPEN_DISCOVERY.md) and [engineering handoff](docs/HANDOFF.md).
+
+### What we learned
+
+- **Coverage comes before ranking.** A larger catalogue helps only when it includes the internships students are actually looking for. Geography, freshness, employer identity and duplicate listings all affect how useful that catalogue is.
+- **Students need to see why a role fits.** Published requirements and confirmed resume details make recommendations easier to inspect. Missing information belongs in the review queue, where the student can make the call.
+- **Discovery and verification are separate jobs.** A crawl can surface a board slug, while a live source check and employer evidence determine how confidently we can present it. An HTTP response also says little about whether a vacancy is still accepting applications.
+- **Regression tests and live evaluation answer different questions.** Controlled fixtures helped us catch breakage. Precision for live search and duplicate grouping still needed human labels, and operating a hosted student service still needed validation. The GitHub Pages walkthrough and the local full stack are the deliverables we leave behind.
+
+Thanks to everyone who built, reviewed and tested CareerAgent and JobBloom with us.
 
 ## Limitations
 
