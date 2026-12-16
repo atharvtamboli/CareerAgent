@@ -43,7 +43,8 @@ if __name__ == "__main__":
             r = httpx.get(
                 endpoint,
                 params={
-                    "url": host + "/*",
+                    "url": host,
+                    "matchType": "host",
                     "output": "json",
                     "fl": "url",
                     "pageSize": 1,

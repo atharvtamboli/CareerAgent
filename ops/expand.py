@@ -23,10 +23,9 @@ if __name__ == "__main__":
                 "India:" + name,
                 "india-v1",
             )
-        path = Path(f".cdx-{INDEX}.json")
-        if not path.exists():
-            path = Path("ops/slugs.json")
-        if path.exists():
+        for path in (Path("ops/slugs.json"), Path(f".cdx-{INDEX}.json")):
+            if not path.exists():
+                continue
             for platform, slugs in json.loads(path.read_text()).items():
                 for slug in slugs:
                     add(db, platform, slug, "Common Crawl URL only", INDEX)

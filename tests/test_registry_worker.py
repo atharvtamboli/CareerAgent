@@ -60,7 +60,27 @@ class Registry(unittest.TestCase):
                     "SELECT active FROM catalogue_jobs WHERE id='lever:testfixture:42'"
                 ).fetchone()["active"]
 
-            run(db, 1, None, good)
+            for policy, returned, reason in (
+                ("India:Example", "Other", "company mismatch"),
+                ("test", None, "missing company"),
+            ):
+                rows[0]["company"] = returned
+                db.execute(
+                    "UPDATE sources SET policy=%s,status='pending' WHERE slug='testfixture'",
+                    (policy,),
+                )
+                db.execute("UPDATE source_health SET next_run=now()")
+                run(db, 1, None, good, ingest=save)
+                result = db.execute(
+                    "SELECT status,error FROM sources JOIN source_health ON source_id=id WHERE slug='testfixture'"
+                ).fetchone()
+                self.assertEqual(result, dict(status="rejected", error=reason))
+            db.execute("UPDATE sources SET status='pending' WHERE slug='testfixture'")
+            db.execute("UPDATE source_health SET next_run=now()")
+            rows[0]["company"] = "Fixture"
+            run(db, 1, None, good, ingest=save)
+            self.assertTrue(active())
+            db.execute("UPDATE source_health SET next_run=now()")
             run(db, 1, save, good)
             self.assertTrue(active())
             db.execute("UPDATE source_health SET next_run=now()")

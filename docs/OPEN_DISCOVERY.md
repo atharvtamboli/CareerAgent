@@ -111,3 +111,18 @@ Remove-Variable direct,uri
 5. Open Actions > Refresh public boards > Run workflow > main. Check the counts and logs. Each hourly run permits 10 boards, 10 API requests, 300 worker seconds and eight minutes including setup. Missing configuration fails explicitly.
 6. The first day of each month at 12 UTC a successful scheduled run attempts a heartbeat commit on automation/catalogue-heartbeat. This needs repository write permission for that job only. Check Actions monthly for missed schedules or disabled workflows. No protected settings are changed.
 7. Each refreshed description is capped at 8 KiB. Monitor Neon storage including indexes and closed rows. A per-row cap cannot guarantee a fixed total size. Pause expansion before hitting the free quota.
+
+## Slug expansion and verification
+
+Run python -m ops.cdx for at most one index page per configured host in CC-MAIN-2026-47.
+The cache .cdx-CC-MAIN-2026-47.json contains only slugs and is ignored by git.
+See https://commoncrawl.org/terms-of-use and https://index.commoncrawl.org/.
+The committed ops/slugs.json contains only URL identifiers. No crawled page content is retained.
+A 504 is an unavailable page, never evidence of an empty host. The curated list is ops/india.txt.
+Run python -m ops.expand, then python -m worker.review 60 in separate batches.
+Each new successful review also ingests the validated response. Rejected records need owner
+review before resetting their status to pending. Workable and SmartRecruiters have no enabled
+validator here. The original validation preceded the stricter name requirement. Those legacy
+boards retain their approvals, with missing names shown as Unknown. New approvals require
+a returned name and curated seeds require a matching name. Run python -m ops.coverage_report
+to reproduce the local ranking. Counts describe active source listings before search clustering.

@@ -11,7 +11,7 @@ from ops.registry import REV, report
 from worker.boards import scan
 
 
-def run(db, budget, save=None, pull=scan):
+def run(db, budget, save=None, pull=scan, platform="", ingest=None):
     status = "approved" if save else "pending"
     session = db.execute(
         "INSERT INTO discovery_sessions DEFAULT VALUES RETURNING id"
@@ -20,9 +20,9 @@ def run(db, budget, save=None, pull=scan):
         with db.transaction():
             src = db.execute(
                 """SELECT s.* FROM sources s LEFT JOIN source_health h ON s.id=h.source_id
-            WHERE status=%s AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
+            WHERE status=%s AND (%s='' OR platform=%s) AND upstream_rev IN (%s,'CC-MAIN-2026-47','india-v1') AND coalesce(h.next_run,now())<=now()
             ORDER BY h.next_run NULLS FIRST,s.id LIMIT 1 FOR UPDATE OF s SKIP LOCKED""",
-                (status, REV),
+                (status, platform, platform, REV),
             ).fetchone()
             if not src:
                 break
@@ -79,6 +79,8 @@ def run(db, budget, save=None, pull=scan):
                         "UPDATE sources SET status='approved',company=coalesce(company,%s) WHERE id=%s",
                         (name, sid),
                     )
+                    if ingest:
+                        ingest(db, dict(src, company=name), url, rows)
                 india = sum(
                     bool(re.search(r"\bindia\b", r["location"], re.I)) for r in rows
                 )
@@ -92,7 +94,7 @@ def run(db, budget, save=None, pull=scan):
                         len(rows),
                         india,
                         sum(r["remote"] for r in rows),
-                        "6 hours" if save else "0 seconds",
+                        "6 hours" if save or ingest else "0 seconds",
                     ),
                 )
                 outcome = "refreshed" if save else "approved"
@@ -109,7 +111,14 @@ def main(save=None):
         row_factory=dict_row,
     ) as db:
         if db.execute("SELECT pg_try_advisory_lock(815924) AS ok").fetchone()["ok"]:
-            run(db, int(sys.argv[1]) if len(sys.argv) > 1 else 10, save)
+            from worker.catalogue import save as ingest
+
+            run(
+                db,
+                int(sys.argv[1]) if len(sys.argv) > 1 else 10,
+                save,
+                ingest=None if save else ingest,
+            )
             report(db)
 
 
