@@ -1,12 +1,21 @@
-# Open discovery: first integration slice
+# Open discovery
 
-Goal: remove mandatory commercial search API keys from job discovery, not remove
-all HTTP interfaces. Keep the existing application, eligibility engine, MiniLM
-and PostgreSQL worker. No new LLMs in this phase.
+## Local catalogue on 17 December 2026
 
-This branch adds an operator-only SearXNG JSON adapter and an importer for the
-mherzog4/job-boards boards.json format. Both produce review candidates, not
-live jobs. They do not modify the catalogue or approve sources automatically.
+391 approved boards supplied 24,077 active source listings before clustering. Of these listings,
+497 had an explicit India label and 9,157 were remote-labelled. These groups overlap.
+The 93 named boards represent 92 distinct normalized names. The other 298 boards expose a
+slug labelled name unverified in search and detail. See [coverage](COVERAGE.md),
+[initial name audit](NAME_AUDIT.md) and [evaluation](BENCHMARK.md).
+
+The original seed approval path did not require an official employer name. The database now
+requires an explicit name verification decision. A valid nonempty public feed without a name
+can be approved with name_verified=false. The 268 Ashby boards rerun with
+python -m ops.recover_names all passed under this rule, adding 9,887 listings.
+The UI keeps stable original keys for previously saved jobs. Never use a slug as an official name.
+
+The optional SearXNG adapter only supplies review candidates. Keep it off unless configured.
+Never submit profile data or documents to search providers.
 
 ## Run
 
@@ -30,20 +39,13 @@ Do not point this at a public instance without permission.
 
 Offline tests: python -m unittest discover -s tests -p test_open_discovery.py
 
-## Next integration gates
+## Scope
 
-1. Review upstream revisions and source terms; maintain a source approval ledger.
-2. Integrate approved board candidates with existing ATS registry and bounded
-   worker. Add source identifiers, provenance and cross-source deduplication.
-3. Use Scrapy and Trafilatura for approved employer pages, prefer JobPosting
-   structured data; stop on access denial. No CAPTCHA or login bypass.
-4. Use SearXNG discovery to queue candidates, not to claim verified vacancies.
-   Evaluate JobSpy per adapter only with permission; no restricted scraping.
-5. Study Freehire, Job Board Aggregator and JobAggregator for architecture;
-   do not copy restricted datasets or replace the existing stack wholesale.
-6. Build PostgreSQL-backed search sessions and UI, freshness and outage status.
-7. Benchmark real AI intern searches against manual searches, then tune MiniLM
-   with cached embeddings and hybrid ranking. Larger LLMs remain deferred.
+Discovery is limited to public APIs, pinned seed inputs and Common Crawl URL identifiers.
+No restricted JobSpy adapters or scraped HTML sources are enabled. The 12 prefix retries
+across CC-MAIN-2026-47 and CC-MAIN-2026-43 returned HTTP 504. No new identifiers were
+recovered. Run python -m ops.cdx_retry to resume. Successful slices are cached locally.
+Review any new slug file before committing. No crawled content belongs in the repository.
 
 References:
 - https://github.com/mherzog4/job-boards
@@ -75,9 +77,13 @@ Unknown employers remain Unknown. Other discovery links stay in manual review.
 
 ## Access policy
 
-Only exact JSON templates in ATS_ENDPOINTS use the public API exemption.
+Only the fixed JSON board endpoints in core/open_discovery.py, worker/boards.py and worker/public_ats.py use the public API exemption.
 See https://developers.ashbyhq.com/docs/public-job-posting-api,
 https://developers.greenhouse.io/job-board.html and https://github.com/lever/postings-api.
+Workable documents the [public accounts API](https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page).
+The adapter directly requests the fixed apply.workable.com widget endpoint identified by
+that API. [SmartRecruiters public postings](https://developers.smartrecruiters.com/reference/v1listpostings)
+are restricted to PUBLIC and must paginate to a consistent total. Incomplete scans preserve cached jobs.
 No exemption for career pages. For HTML, RFC 9309 section 2.3.1.3 permits crawling on
 unavailable robots (4xx). We allow 404 only, defer 429 and deny other errors including
 401/403 and 5xx. No redirects or authentication retries. Never infer permission from a slug.
@@ -100,6 +106,7 @@ $env:DATABASE_URL = $direct
 git clone https://github.com/mherzog4/job-boards ../boards
 git -C ../boards checkout da7885cff552c513319318f2f31ed23f049f426e
 python -m ops.registry ../boards/boards.seed.json
+python -m ops.india_boards
 python -m ops.expand
 python -m worker.review 60
 python -m ops.registry
@@ -107,7 +114,7 @@ Remove-Item Env:DATABASE_URL
 Remove-Variable direct,uri
 ```
 
-4. Repeat review before clearing the environment for any remaining pending batches. Only boards returning names qualify on a new installation. Local approvals are not copied.
+4. Repeat review before clearing the environment for any remaining pending batches. Curated names require an exact case-insensitive match. Local approvals are not copied.
 5. Open Actions > Refresh public boards > Run workflow > main. Check the counts and logs. Each hourly run permits 10 boards, 10 API requests, 300 worker seconds and eight minutes including setup. Missing configuration fails explicitly.
 6. The first day of each month at 12 UTC a successful scheduled run attempts a heartbeat commit on automation/catalogue-heartbeat. This needs repository write permission for that job only. Check Actions monthly for missed schedules or disabled workflows. No protected settings are changed.
 7. Each refreshed description is capped at 8 KiB. Monitor Neon storage including indexes and closed rows. A per-row cap cannot guarantee a fixed total size. Pause expansion before hitting the free quota.
@@ -120,9 +127,16 @@ See https://commoncrawl.org/terms-of-use and https://index.commoncrawl.org/.
 The committed ops/slugs.json contains only URL identifiers. No crawled page content is retained.
 A 504 is an unavailable page, never evidence of an empty host. The curated list is ops/india.txt.
 Run python -m ops.expand, then python -m worker.review 60 in separate batches.
-Each new successful review also ingests the validated response. Rejected records need owner
-review before resetting their status to pending. Workable and SmartRecruiters have no enabled
-validator here. The original validation preceded the stricter name requirement. Those legacy
-boards retain their approvals, with missing names shown as Unknown. New approvals require
-a returned name and curated seeds require a matching name. Run python -m ops.coverage_report
-to reproduce the local ranking. Counts describe active source listings before search clustering.
+Each successful new review ingests its validated response. Rejected records require operator
+review before resetting status. Run python -m ops.coverage_report for fresh local rankings.
+
+The 44-name India list is company names only. Run python -m ops.india_boards to try Greenhouse
+and SmartRecruiters identifiers. Existing registry entries are preserved. Five matched boards
+supplied 325 jobs, including 172 India-labelled and 24 remote-labelled listings.
+Location normalization recognizes only explicit names in the source label. City and country
+are independent. Multi-country strings can match India search with country left unknown.
+City aliases such as Bangalore and Bengaluru normalize to Bengaluru. Coverage is limited by
+the place vocabulary. The raw label remains available.
+
+Ten sources per hourly run cannot refresh this entire catalogue every six hours. Six hours
+is the earliest retry after a successful scan. Hosted freshness and storage were not measured.

@@ -2,6 +2,19 @@
 
 A = JobBloom d893b5c. B = CareerAgent 456f391. Status describes the integrated app. File paths include original source locations. Paths are relative to the respective checkout.
 
+## Open discovery, local verification on 17 December 2026
+
+The shared PostgreSQL catalogue contained 24,077 active source rows on 391 boards.
+FastAPI and the pixel workspace show original links, source health and unverified name labels.
+The pilot retains its own private flows. Greenhouse, Ashby, Lever and SmartRecruiters had
+approved boards. Workable returned one posting in a live adapter probe but has no approved
+board in this snapshot. All 12 additional Common Crawl slices timed out with HTTP 504.
+
+See [live review protocol](BENCHMARK.md) and [owner setup](OPEN_DISCOVERY.md).
+Owner-labelled precision, hosted behaviour and end-to-end browser acceptance remain unmeasured.
+
+## Integrated app inventory
+
 | Feature | Repo | Files | Status | Reason |
 |---|---|---|---|---|
 | Upload, crossing, world, motion, responsive controls | A | frontend/app/page.tsx, components/{Journey,World,Panel}.tsx under frontend, frontend/app/*.css | Present | Preserve the journey and reduced motion |
