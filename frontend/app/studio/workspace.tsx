@@ -22,6 +22,9 @@ type Job = {
   url: string;
   description: string;
   employer_url?: string;
+  verification?: string;
+  posted_at?: string;
+  source_links?: string[];
 };
 type Entry = Partial<Job> & {
   amount?: number;
@@ -52,6 +55,7 @@ type Data = {
   confirmed?: boolean;
   evidence?: string;
   next_cursor?: string;
+  unavailable_sources?: number;
   matches?: boolean;
   deadlines?: boolean;
   job?: Job;
@@ -445,6 +449,7 @@ export default function Workspace({ section }: { section: string[] }) {
               </button>
             </>
           )}
+          {page === "openings" && !!data.unavailable_sources && <p role="status">{data.unavailable_sources} boards could not refresh. Showing cached openings.</p>}
           {page === "openings" && (
             <form>
               <Input
@@ -454,6 +459,11 @@ export default function Workspace({ section }: { section: string[] }) {
               />
               <details>
                 <summary>More filters</summary>
+                <Input name="location" label="Location" initial={params.get("location") || ""} />
+                <label>Posted within<select name="days" defaultValue={params.get("days") || "0"}>
+                  <option value="0">Any time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option>
+                </select></label>
+                <Input name="employment" label="Employment type" initial={params.get("employment") || ""} />
                 <Input
                   name="employer"
                   label="Exact employer"
@@ -667,6 +677,10 @@ export default function Workspace({ section }: { section: string[] }) {
                               : "Cancel checkout"}
                           </button>
                         )}
+                      {page === "openings" && <>
+                        <p><strong className="pill">{j.verification === "verified" ? "Verified" : "Verification unknown"}</strong> Posted {j.posted_at && Number.isFinite(Date.parse(j.posted_at)) ? new Date(j.posted_at).toLocaleDateString("en-IN") : "unknown"}</p>
+                        {j.source_links?.filter(u=>u!==j.employer_url).map((u,i)=><a key={u} href={u} target="_blank" rel="noreferrer">Source {i+1}</a>)}
+                      </>}
                       <External url={j.employer_url || j.url} />
                     </li>
                   );
@@ -1010,4 +1024,3 @@ export default function Workspace({ section }: { section: string[] }) {
     </main>
   );
 }
-

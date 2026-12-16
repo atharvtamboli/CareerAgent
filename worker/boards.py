@@ -109,11 +109,19 @@ def parse(platform, data):
             hosts.add(urlsplit(url).netloc)
         elif urlsplit(url).scheme != "https":
             raise ValueError("scheme")
+        apply = j.get("applyUrl")
+        if apply:
+            if urlsplit(apply).netloc not in hosts:
+                public(apply)
+                hosts.add(urlsplit(apply).netloc)
+            elif urlsplit(apply).scheme != "https":
+                raise ValueError("scheme")
         rows.append(
             dict(
                 id=str(j["id"]),
                 title=title,
                 url=url,
+                apply_url=apply,
                 location=" ".join((loc or "").split()) or "Unknown",
                 employment=re.sub(r"[\s_-]+", " ", typ.lower()).strip()
                 if typ

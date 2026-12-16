@@ -16,3 +16,4 @@
 3. CC-MAIN-2026-47 returned 303 Ashby slugs and four 504s. Top 50 in docs/COVERAGE.md. Batch validation ongoing. No page content retained.
 4. Added secret guard, ten-request cap, timeout, monthly branch heartbeat and 8 KiB descriptions. Workflow parsed locally. No deployment.
 5. Forty synthetic labelled vacancy pairs returned 20 true positives and zero false positives. Unknown identities stay separate.
+6. Apply 0007_search before serving. Six local PostgreSQL API smoke requests returned 200 and frontend typecheck passed. Remote flags and apply URLs populate on refresh.

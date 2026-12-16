@@ -18,6 +18,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 
 class Opening(BaseModel):
+    posted_at: str | None = None
+    verification: str = "unknown"
+    source_links: list[str] = []
     company: str
     id: str
     title: str
@@ -26,6 +29,7 @@ class Opening(BaseModel):
 
 
 class Page(BaseModel):
+    unavailable_sources: int = 0
     items: list[Opening]
     next_cursor: str | None
 
@@ -164,13 +168,20 @@ def create_api(path: Path) -> FastAPI:
     @app.get("/api/v1/openings", response_model=Page)
     async def openings(
         q: str = Query("", max_length=160),
+        location: str = Query("", max_length=120),
+        employment: str = Query("", max_length=80),
+        days: int = Query(0, ge=0, le=365),
+        remote: bool = False,
         employer: str = Query("", max_length=200),
         workplace: Literal["", "remote", "hybrid", "on-site"] = "",
         role: Literal["", "internship"] = "",
         cursor: str = Query("", max_length=4096),
         limit: int = Query(25, ge=1, le=100),
     ):
-        key = json.dumps([q, employer, workplace, role], ensure_ascii=True)
+        key = json.dumps(
+            [q, employer, workplace, role, location, employment, days, remote],
+            ensure_ascii=True,
+        )
         company, job_id = "", ""
         if cursor:
             try:
@@ -192,53 +203,69 @@ def create_api(path: Path) -> FastAPI:
             with closing(
                 sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
             ) as db:
-                db.create_function(
-                    "is_internship",
-                    1,
-                    lambda title: bool(
-                        re.search(r"\bintern(?:ship)?s?\b", title or "", re.I)
-                    ),
-                )
-                return db.execute(
-                    """SELECT company,id,title,location,url FROM jobs
-                    WHERE active=1 AND (company,id)>(?,?) AND
-                    (instr(lower(title),lower(?)) OR instr(lower(company),lower(?)) OR instr(lower(location),lower(?)))
-                    AND (?='' OR lower(company)=lower(?))
-                    AND (?='' OR instr(lower(coalesce(location,'') || ' ' || title),?)>0)
-                    AND (?='' OR is_internship(title))
-                    ORDER BY company,id LIMIT ?""",
-                    (
-                        company,
-                        job_id,
-                        q,
-                        q,
-                        q,
-                        employer,
-                        employer,
-                        workplace,
-                        workplace,
-                        role,
-                        limit + 1,
-                    ),
-                ).fetchall()
+                db.row_factory = sqlite3.Row
+                return [
+                    dict(r)
+                    for r in db.execute(
+                        """SELECT company,id,title,location,url FROM jobs
+                    WHERE active=1 AND (?='' OR lower(company)=lower(?)) ORDER BY company,id""",
+                        (employer, employer),
+                    )
+                ], 0
+
+        from core.discovery_search import search
 
         try:
-            rows = (
-                await postgres.rows(
-                    q, company, job_id, limit + 1, employer, workplace, role
-                )
+            cached, failed = (
+                await postgres.cached(employer)
                 if postgres
                 else await run_in_threadpool(local_rows)
             )
+            matched = await run_in_threadpool(
+                search,
+                cached,
+                q,
+                location,
+                days,
+                employment,
+                "remote" if remote else workplace,
+                role,
+            )
+            rows = [r for r in matched if (r["company"], r["id"]) > (company, job_id)][
+                : limit + 1
+            ]
         except (SQLAlchemyError, sqlite3.Error, OSError):
             raise HTTPException(503, "Employer catalogue temporarily unavailable")
-        items = [Opening(**opening_record(row)) for row in rows[:limit]]
+        items = []
+        for row in rows[:limit]:
+            base = opening_record(
+                (
+                    row["company"],
+                    row["id"],
+                    row["title"],
+                    row["location"],
+                    row.get("apply_url") or row["url"],
+                )
+            )
+            links = [
+                u
+                for u in row["links"]
+                if opening_record(("", "", "", "", u))["employer_url"]
+            ]
+            items.append(
+                Opening(
+                    **base,
+                    posted_at=row.get("posted_at"),
+                    verification=row.get("verification") or "unknown",
+                    source_links=links,
+                )
+            )
         token = None
         if len(rows) > limit:
             token = base64.urlsafe_b64encode(
                 json.dumps([key, items[-1].company, items[-1].id]).encode()
             ).decode()
-        return Page(items=items, next_cursor=token)
+        return Page(items=items, next_cursor=token, unavailable_sources=failed)
 
     @app.get("/api/v1/openings/detail", response_model=OpeningDetail)
     async def opening_detail(

@@ -35,6 +35,21 @@ class Catalogue:
                 )
             ).all()
 
+    async def cached(self, employer):
+        async with self.engine.connect() as db:
+            failed = await db.scalar(
+                text("""SELECT count(*) FROM sources JOIN source_health ON source_id=id
+                WHERE status='approved' AND error IS NOT NULL""")
+            )
+            records = await db.execute(
+                text("""SELECT company,id,title,location,url,posted_at,verification,
+                employment_type,apply_url,remote FROM catalogue_jobs
+                WHERE active AND (:employer='' OR lower(company)=lower(:employer))
+                ORDER BY company COLLATE "C",id COLLATE "C" """),
+                dict(employer=employer),
+            )
+            return records.mappings().all(), failed
+
     async def detail(self, company, job_id):
         statement = text("""SELECT company,id,title,location,url,description,seen FROM catalogue_jobs
             WHERE active AND company=:company AND id=:job_id""")
