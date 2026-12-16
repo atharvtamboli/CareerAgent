@@ -1,0 +1,14 @@
+{
+  "sample": 200,
+  "counts": {
+    "redirected": 64,
+    "alive": 136
+  },
+  "hosts": {
+    "boards.greenhouse.io": 64,
+    "job-boards.eu.greenhouse.io": 14,
+    "job-boards.greenhouse.io": 43,
+    "jobs.ashbyhq.com": 70,
+    "jobs.lever.co": 9
+  }
+}

@@ -26,3 +26,4 @@ Phase 3.3 Revalidated 268 prior missing-name Ashby boards, approved 268 with 988
 Phase 3.4 Workable Persado returned one posting and SmartRecruiters returned two on live JSON probes. Pagination and partial-response tests passed.
 Phase 3.5 All 12 prefix queries for Lever Workable SmartRecruiters returned 504 across CC-MAIN-2026-47 and 43. No new slugs. Retry python -m ops.cdx_retry.
 Phase 3.6 Tested 44 curated names. Five exact matches with 325 jobs including 172 India labelled and 24 remote. 0009_places added. No inferred countries.
+Phase 3.7 Exported 100 merged plus 100 near pairs and 400 results across 20 queries. No labels yet. HEAD sample 136 direct and 64 redirects of 200. Score with python -m ops.live_eval score.

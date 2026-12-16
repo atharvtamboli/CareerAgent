@@ -1,4 +1,4 @@
-"""Synthetic query relevance fixture. Indices are zero-based title labels."""
+"""Synthetic labelled query regression test. Indices are zero-based title labels."""
 
 import json
 from pathlib import Path
@@ -6,8 +6,8 @@ import unittest
 from core.discovery_search import search
 
 
-class Benchmark(unittest.TestCase):
-    def test_relevance(self):
+class LabelledQueryRegression(unittest.TestCase):
+    def test_expected_results(self):
         labels = json.loads(
             Path(__file__).with_name("discovery_benchmark.json").read_text()
         )
