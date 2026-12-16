@@ -1,6 +1,7 @@
 """Refresh approved sources atomically. Existing alert and feedback keys stay stable."""
 
 from worker.review import main
+from core.locations import places
 
 
 def save(db, src, url, rows):
@@ -19,6 +20,7 @@ def save(db, src, url, rows):
     values = []
     for row in rows:
         key = f"{src['platform']}:{src['slug']}:{row['id']}"
+        city, country = places(row["location"])
         keys.append(key)
         values.append(
             dict(
@@ -28,6 +30,8 @@ def save(db, src, url, rows):
                 .decode("utf-8", "ignore"),
                 key=key,
                 sid=sid,
+                city=city,
+                country=country,
                 platform=src["platform"],
                 source_url=url,
                 company=company,
@@ -37,13 +41,13 @@ def save(db, src, url, rows):
         cur.executemany(
             """INSERT INTO catalogue_jobs
         (company,id,title,location,url,description,seen,active,posted_at,source_id,
-        source_url,platform,first_seen,last_seen,verification,employment_type,apply_url,remote)
+        source_url,platform,first_seen,last_seen,verification,employment_type,apply_url,remote,city,country)
         VALUES(%(company)s,%(key)s,%(title)s,%(location)s,%(url)s,%(description)s,
-        now()::text,true,%(posted_at)s,%(sid)s,%(source_url)s,%(platform)s,now(),now(),'verified',%(employment)s,%(apply_url)s,%(remote)s)
+        now()::text,true,%(posted_at)s,%(sid)s,%(source_url)s,%(platform)s,now(),now(),'verified',%(employment)s,%(apply_url)s,%(remote)s,%(city)s,%(country)s)
         ON CONFLICT(company,id) DO UPDATE SET title=excluded.title,location=excluded.location,
         url=excluded.url,description=excluded.description,seen=excluded.seen,active=true,
         posted_at=excluded.posted_at,last_seen=now(),verification='verified',
-        apply_url=excluded.apply_url,remote=excluded.remote,employment_type=excluded.employment_type,source_url=excluded.source_url""",
+        city=excluded.city,country=excluded.country,apply_url=excluded.apply_url,remote=excluded.remote,employment_type=excluded.employment_type,source_url=excluded.source_url""",
             values,
         )
     db.execute(

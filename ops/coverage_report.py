@@ -27,7 +27,7 @@ with psycopg.connect(os.environ["DATABASE_URL"].replace("+asyncpg", "")) as db:
     for n, row in enumerate(
         db.execute("""SELECT min(trim(company)),count(*),sum(job_count),sum(india),sum(remote)
         FROM sources JOIN source_health ON source_id=id
-        WHERE status='approved' AND nullif(trim(company),'') IS NOT NULL AND lower(trim(company))<>'unknown'
+        WHERE status='approved' AND name_verified IS TRUE AND nullif(trim(company),'') IS NOT NULL AND lower(trim(company))<>'unknown'
         GROUP BY lower(trim(company)) ORDER BY sum(india) DESC,sum(remote) DESC,1 LIMIT 50"""),
         1,
     ):
@@ -35,7 +35,7 @@ with psycopg.connect(os.environ["DATABASE_URL"].replace("+asyncpg", "")) as db:
     print("\n## Top 50 boards\n")
     print("|Rank|Board|Employer|Jobs|India|Remote|\n|---:|---|---|---:|---:|---:|")
     for n, row in enumerate(
-        db.execute("""SELECT platform||'/'||slug,coalesce(trim(company),'Unknown'),job_count,india,remote
+        db.execute("""SELECT platform||'/'||slug,CASE WHEN name_verified THEN trim(company) ELSE 'Name unverified' END,job_count,india,remote
     FROM sources JOIN source_health h ON source_id=id WHERE status='approved' AND EXISTS
     (SELECT 1 FROM catalogue_jobs j WHERE j.source_id=sources.id AND active)
     ORDER BY india DESC,remote DESC,slug LIMIT 50"""),

@@ -3,6 +3,7 @@
 import re
 from datetime import datetime, timezone
 from core.cluster import cluster, norm
+from core.locations import places
 
 GROUPS = [
     ("ml", "machine learning"),
@@ -51,7 +52,16 @@ def search(rows, q, location="", days=0, employment="", workplace="", role=""):
     for row in rows:
         place = norm(row["location"])
         title = norm(row["title"])
-        if norm(location) not in place:
+        city, country = (
+            (row.get("city"), row.get("country")) if "country" in row else places(place)
+        )
+        if norm(location) == "india":
+            if country != "India" and not re.search(r"\bindia\b", place):
+                continue
+        elif norm(location) not in place and norm(location) not in (
+            norm(city),
+            norm(country),
+        ):
             continue
         if (
             workplace

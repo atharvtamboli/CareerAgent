@@ -18,3 +18,27 @@ Myntra
 Paytm
 Cleartrip
 Urban Company
+Google
+Microsoft
+Amazon
+Adobe
+Atlassian
+Salesforce
+Walmart
+Bosch
+Visa
+Mastercard
+Goldman Sachs
+JPMorgan Chase
+Siemens
+SAP
+ServiceNow
+Uber
+Airbnb
+Databricks
+Stripe
+GitLab
+FreshToHome
+Zerodha
+Zoho
+Intuit
