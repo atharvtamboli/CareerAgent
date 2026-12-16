@@ -5,8 +5,7 @@
 391 approved boards supplied 24,077 active source listings before clustering. Of these listings,
 497 had an explicit India label and 9,157 were remote-labelled. These groups overlap.
 The 93 named boards represent 92 distinct normalized names. The other 298 boards expose a
-slug labelled name unverified in search and detail. See [coverage](COVERAGE.md),
-[initial name audit](NAME_AUDIT.md) and [evaluation](BENCHMARK.md).
+slug labelled name unverified in search and detail. See the evaluation and platform totals below.
 
 The original seed approval path did not require an official employer name. The database now
 requires an explicit name verification decision. A valid nonempty public feed without a name
@@ -57,9 +56,6 @@ References:
 - https://github.com/scrapy/scrapy
 - https://github.com/adbar/trafilatura
 
-No live source, database migration, deployment or end-to-end integration has
-been validated by this initial slice. Existing main is unaffected.
-
 ## Shared PostgreSQL refresh
 
 Use the existing DATABASE_URL (postgresql+asyncpg) and run python -m alembic upgrade head.
@@ -69,8 +65,7 @@ The seed is MIT licensed (see job-boards-LICENSE.txt). It contains 60 boards.
 Run python -m worker.review 60 to validate pending boards, then python -m worker.catalogue 10
 to refresh up to ten due approved boards. Repeat until caught up. Each successful scan is due
 again after six hours. Failures retry on later runs with exponential backoff. One advisory lock
-serializes the CLI. Set the repository secret DATABASE_URL to enable hourly refresh against
-the same migrated database. The workflow does not seed or migrate a hosted database.
+serializes the CLI. The optional scheduled workflow requires a migrated database. This snapshot was collected locally.
 Use python -m ops.registry for counts. India requires the word India in location. Remote
 includes explicit remote flags and location labels. Counts overlap and do not imply eligibility.
 Unknown employers remain Unknown. Other discovery links stay in manual review.
@@ -88,55 +83,58 @@ No exemption for career pages. For HTML, RFC 9309 section 2.3.1.3 permits crawli
 unavailable robots (4xx). We allow 404 only, defer 429 and deny other errors including
 401/403 and 5xx. No redirects or authentication retries. Never infer permission from a slug.
 
-## Owner setup for a hosted database
 
-1. In Neon create a Free project, select the database and role under Connect, disable pooling and copy the direct PostgreSQL URI. Keep TLS required. Never paste credentials into chat, git, logs or a workflow file.
-2. On GitHub open Settings > Secrets and variables > Actions > New repository secret. Save the direct postgresql:// URI as DATABASE_URL. Use the same database for FastAPI.
-3. From a clean checkout of main with Python 3.12 and a virtual environment, run the following in PowerShell. Enter the same direct URI at the hidden prompt. The migration uses asyncpg and the worker uses psycopg.
+## Snapshot by platform
 
-```powershell
-python -m pip install -r api/requirements.txt
-$uri = Read-Host 'Direct Neon URI' -AsSecureString
-$env:DATABASE_URL = [Net.NetworkCredential]::new('', $uri).Password
-$direct = $env:DATABASE_URL
-$env:DATABASE_URL = ($direct.Split('?')[0] -replace '^postgresql://','postgresql+asyncpg://') + '?ssl=require'
-python -m alembic upgrade head
-if ($LASTEXITCODE) { throw 'Migration failed' }
-$env:DATABASE_URL = $direct
-git clone https://github.com/mherzog4/job-boards ../boards
-git -C ../boards checkout da7885cff552c513319318f2f31ed23f049f426e
-python -m ops.registry ../boards/boards.seed.json
-python -m ops.india_boards
-python -m ops.expand
-python -m worker.review 60
-python -m ops.registry
-Remove-Item Env:DATABASE_URL
-Remove-Variable direct,uri
-```
+Ranked by India first, then remote. Counts can overlap. Unknown names use the board slug for identification.
 
-4. Repeat review before clearing the environment for any remaining pending batches. Curated names require an exact case-insensitive match. Local approvals are not copied.
-5. Open Actions > Refresh public boards > Run workflow > main. Check the counts and logs. Each hourly run permits 10 boards, 10 API requests, 300 worker seconds and eight minutes including setup. Missing configuration fails explicitly.
-6. The first day of each month at 12 UTC a successful scheduled run attempts a heartbeat commit on automation/catalogue-heartbeat. This needs repository write permission for that job only. Check Actions monthly for missed schedules or disabled workflows. No protected settings are changed.
-7. Each refreshed description is capped at 8 KiB. Monitor Neon storage including indexes and closed rows. A per-row cap cannot guarantee a fixed total size. Pause expansion before hitting the free quota.
+## Ingestion by platform
 
-## Slug expansion and verification
+|Platform|Approved boards|Ingested boards|Active jobs|India|Remote|
+|---|---:|---:|---:|---:|---:|
+|ashby|295|295|11749|79|7082|
+|greenhouse|90|90|11643|258|2043|
+|lever|3|3|436|0|8|
+|smartrecruiters|3|3|249|160|24|
 
-Run python -m ops.cdx for at most one index page per configured host in CC-MAIN-2026-47.
-The cache .cdx-CC-MAIN-2026-47.json contains only slugs and is ignored by git.
-See https://commoncrawl.org/terms-of-use and https://index.commoncrawl.org/.
-The committed ops/slugs.json contains only URL identifiers. No crawled page content is retained.
-A 504 is an unavailable page, never evidence of an empty host. The curated list is ops/india.txt.
-Run python -m ops.expand, then python -m worker.review 60 in separate batches.
-Each successful new review ingests its validated response. Rejected records require operator
-review before resetting status. Run python -m ops.coverage_report for fresh local rankings.
 
-The 44-name India list is company names only. Run python -m ops.india_boards to try Greenhouse
-and SmartRecruiters identifiers. Existing registry entries are preserved. Five matched boards
-supplied 325 jobs, including 172 India-labelled and 24 remote-labelled listings.
-Location normalization recognizes only explicit names in the source label. City and country
-are independent. Multi-country strings can match India search with country left unknown.
-City aliases such as Bangalore and Bengaluru normalize to Bengaluru. Coverage is limited by
-the place vocabulary. The raw label remains available.
+## Live catalogue evaluation
 
-Ten sources per hourly run cannot refresh this entire catalogue every six hours. Six hours
-is the earliest retry after a successful scan. Hosted freshness and storage were not measured.
+Local snapshot, 17 December 2026. Source rows can repeat a vacancy across boards.
+536 boards were reviewed, with 391 approved and 145 rejected. There were 24,077 active
+listings, including 497 India-labelled and 9,157 remote-labelled rows. An explicit single
+country normalized to India on 494 rows. No eligibility inference was made.
+
+| Measure | Live sample | Result |
+|---|---|---|
+| Merge precision | 100 merged groups selected from 645, plus 100 unmerged near-neighbours | Not measured, awaiting labels |
+| Search precision@20 | 20 queries with 20 returned results each | Not measured, awaiting labels |
+| Direct HTTP success | 136 of 200 | 68% |
+| HTTP redirect | 64 of 200 | 32% |
+| HTTP 404 or 410 | 0 of 200 | 0% |
+| Inconclusive link | 0 of 200 | 0% |
+
+### Owner review
+
+1. In [dedup_review.csv](eval/dedup_review.csv), enter y only for the same vacancy, n for
+different vacancies. Compare both URLs, employer, title, location and posting identifiers.
+Leave uncertain pairs blank. Only labelled merged rows contribute to precision. Near-neighbours
+can reveal missed duplicates but do not provide a population recall estimate.
+2. In [relevance_review.csv](eval/relevance_review.csv), enter y or n for each result against
+its query. Preserve row order. Only fully labelled groups of 20 contribute to the macro average.
+3. Run python -m ops.live_eval score. Run python -m ops.live_eval export only to sample a new
+catalogue. It refuses to overwrite labelled sheets. Sampling is deterministic and the queries
+are manually selected. Generalization to user traffic was not measured.
+
+### Link check
+
+Run python -m ops.link_integrity on the migrated local catalogue. The [sample](eval/link_summary.json)
+used 200 distinct official apply or fallback listing URLs on five ATS hosts while recovery was
+running. The check respected robots rules, used HEAD and allowed a limited GET only for
+unsupported HEAD. Redirect targets were not followed. A successful response does not establish
+that applications are still accepted. Two dead responses at least 24 hours apart can mark
+a link dead. Only a complete source refresh can close a missing vacancy.
+
+The 40 synthetic queries and synthetic pair cases are regression tests. They provide no
+live accuracy estimate. No ranker comparison, hosted latency or employer-wide coverage rate
+was measured.

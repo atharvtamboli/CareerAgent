@@ -2,7 +2,7 @@
 
 Find real student openings, check eligibility and build applications you control. Your pixel explorer walks you from résumé review to a shortlist, a skill inventory and a practice plan.
 
-[Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](docs/FEATURE_PARITY.md) · [Migration notes](docs/MIGRATION_NOTES.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
+[Interactive demo](https://atharvtamboli.github.io/CareerAgent/) · [Feature parity](docs/FEATURE_PARITY.md) · [Migration notes](docs/ARCHITECTURE.md) · [Deployment status](https://github.com/atharvtamboli/CareerAgent/actions/workflows/pages.yml)
 
 ## Try the journey
 
@@ -47,8 +47,6 @@ Use [.env.example](.env.example) as a reference. Keep secrets outside Git. Norma
 | Flask | 127.0.0.1 port 5050. Legacy SQLite pilot, separate accounts and session |
 | PostgreSQL | Internal port 5432. Alembic upgrades on startup |
 
-The SQLite pilot remains available separately with Python 3.11, the API requirements, **python -m pilot.career**, **python -m pilot.profile_app** and **python -m pilot.phase4 --watch** (from the repository root). Keep pilot identities separate from PostgreSQL. See [operations](docs/OPERATIONS.md) and [pilot options](docs/PILOT_SETUP.md) for provider setup. Older docs describe the pre-merge frontend.
-
 Optional providers include Google login, Gmail, Tavily, Brave, MiniLM, Ollama and sandbox billing. Web discovery remains in the legacy pilot. The hosted API uses PostgreSQL text ranking and optional local embeddings. Without an installed model, deterministic ranking still runs. CAREER_OPERATOR_IDS restricts source administration. Do not expose this development stack publicly.
 
 ### Notifications
@@ -76,4 +74,4 @@ npm test
 
 For the PostgreSQL rehearsal, set CAREER_TEST_DATABASE_URL to an **empty disposable** postgresql+asyncpg database. The browser suite expects a separate fixture stack at TEST_ORIGIN with CAREER_FIXTURES=1 and polling disabled. Never run those checks against student data. Build the Pages artifact with **node pages.mjs** from frontend. Serve its .pages/out directory under /CareerAgent/.
 
-[Privacy draft](docs/PRIVACY.md) · [Terms draft](docs/TERMS.md) · [License notice](LICENSE)
+[Private data](docs/SOURCE_POLICY.md#private-data) · [Limitations](docs/LIMITATIONS.md) · [License notice](LICENSE)

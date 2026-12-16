@@ -10,7 +10,7 @@ The pilot retains its own private flows. Greenhouse, Ashby, Lever and SmartRecru
 approved boards. Workable returned one posting in a live adapter probe but has no approved
 board in this snapshot. All 12 additional Common Crawl slices timed out with HTTP 504.
 
-See [live review protocol](BENCHMARK.md) and [owner setup](OPEN_DISCOVERY.md).
+See [live review protocol](OPEN_DISCOVERY.md#live-catalogue-evaluation) and [owner setup](OPEN_DISCOVERY.md).
 Owner-labelled precision, hosted behaviour and end-to-end browser acceptance remain unmeasured.
 
 ## Integrated app inventory
