@@ -34,7 +34,7 @@ def public(url):
 def get(url, delay=2):
     global remaining
     if remaining <= 0:
-        raise RuntimeError("Request budget exhausted")
+        raise ValueError("Request budget exhausted")
     remaining -= 1
     host = public(url)
     wait = limits.get(host, 0) - time.monotonic()
@@ -60,6 +60,10 @@ def get(url, delay=2):
 def scan(platform, slug):
     if not re.fullmatch("[a-zA-Z0-9_-]{1,100}", slug):
         raise ValueError("slug")
+    from worker.public_ats import BASE, scan_public
+
+    if platform in BASE:
+        return scan_public(platform, slug, get, public)
     if platform not in ATS_ENDPOINTS:
         raise ValueError("unsupported public API")
     url = ATS_ENDPOINTS[platform].format(slug=slug)

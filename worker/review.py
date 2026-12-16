@@ -16,7 +16,11 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None, recover=Fals
     session = db.execute(
         "INSERT INTO discovery_sessions DEFAULT VALUES RETURNING id"
     ).fetchone()["id"]
+    from worker import boards
+
     for _ in range(min(60, budget)):
+        if pull is scan and boards.remaining <= 0:
+            break
         with db.transaction():
             src = db.execute(
                 """SELECT s.* FROM sources s LEFT JOIN source_health h ON s.id=h.source_id
@@ -48,6 +52,8 @@ def run(db, budget, save=None, pull=scan, platform="", ingest=None, recover=Fals
                 httpx.HTTPError,
                 OSError,
             ) as exc:
+                if str(exc) == "Request budget exhausted":
+                    break
                 outcome = type(exc).__name__
                 if isinstance(exc, httpx.HTTPStatusError):
                     outcome = f"HTTP {exc.response.status_code}"
