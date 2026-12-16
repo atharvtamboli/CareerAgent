@@ -1,4 +1,5 @@
 """Operator CLI for reviewing keyless discovery candidates."""
+
 import argparse
 import json
 import os
@@ -19,7 +20,9 @@ def main():
     if args.command == "boards":
         if args.path.stat().st_size > 5_000_000:
             parser.error("Registry file exceeds 5 MB")
-        candidates = board_candidates(json.loads(args.path.read_text(encoding="utf-8")), args.limit)
+        candidates = board_candidates(
+            json.loads(args.path.read_text(encoding="utf-8")), args.limit
+        )
     else:
         base = os.getenv("CAREER_SEARXNG_URL", "")
         domains = os.getenv("CAREER_DISCOVERY_DOMAINS", "").split(",")
