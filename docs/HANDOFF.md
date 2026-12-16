@@ -28,3 +28,4 @@ Phase 3.5 All 12 prefix queries for Lever Workable SmartRecruiters returned 504 
 Phase 3.6 Tested 44 curated names. Five exact matches with 325 jobs including 172 India labelled and 24 remote. 0009_places added. No inferred countries.
 Phase 3.7 Exported 100 merged plus 100 near pairs and 400 results across 20 queries. No labels yet. HEAD sample 136 direct and 64 redirects of 200. Score with python -m ops.live_eval score.
 Phase 3.8 See docs/BENCHMARK.md. 391 approved boards, 92 distinct named employers, 24077 listings, 497 India labels and 9157 remote. Precision unmeasured. No deployment.
+- Portfolio 1 — Main Release and Production checks were green on 1b9d082 (49880933908, 49880933788). The last failed Pages run (49159823022) had duplicate artifacts, already fixed by 29adcd2 and verified by 49876675511. Locally, fresh Python 3.12 fixture tests passed (24) and npm ci plus npm run build succeeded.
