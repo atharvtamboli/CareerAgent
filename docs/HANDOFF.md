@@ -15,3 +15,4 @@
 2. Public API retry approved 27 Ashby and 0 Lever. Eight Ashby and four Lever unresolved.
 3. CC-MAIN-2026-47 returned 303 Ashby slugs and four 504s. Top 50 in docs/COVERAGE.md. Batch validation ongoing. No page content retained.
 4. Added secret guard, ten-request cap, timeout, monthly branch heartbeat and 8 KiB descriptions. Workflow parsed locally. No deployment.
+5. Forty synthetic labelled vacancy pairs returned 20 true positives and zero false positives. Unknown identities stay separate.
