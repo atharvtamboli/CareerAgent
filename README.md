@@ -2,9 +2,9 @@
 
 CareerAgent is a portfolio project that brings public employer openings into one searchable catalogue alongside a local résumé and application workspace.
 
-![Original JobBloom walkthrough with a fictional student](docs/resume-demo.gif)
+![CareerAgent pixel demo landing page, labelled synthetic](docs/demo-start.jpg)
 
-[Open the interactive demo](https://atharvtamboli.github.io/CareerAgent/). Demo profiles and matched jobs are synthetic.
+[Open the interactive demo](https://atharvtamboli.github.io/CareerAgent/). Demo profiles and matched jobs are synthetic. [See a screenshot of the sample matches](docs/demo-matches.jpg).
 
 ## What it does
 

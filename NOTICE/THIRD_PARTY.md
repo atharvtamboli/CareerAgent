@@ -6,7 +6,7 @@ CareerAgent is source-available for review, not licensed for redistribution. The
 
 | Material | Licence or access terms |
 | --- | --- |
-| [JobBloom](https://github.com/AmanKumarChouhan/jobbloom) | Pixel UI, parts of the job-provider implementation, employer directory, ntfy helper and legacy walkthrough GIFs. The owner confirmed permission to integrate. There is no published upstream licence on record. Written permission and its scope are pending. |
+| [JobBloom](https://github.com/AmanKumarChouhan/jobbloom) | Pixel UI, parts of the job-provider implementation, employer directory, ntfy helper and the pixel artwork shown in the demo screenshots. The owner confirmed permission to integrate. There is no published upstream licence on record. Written permission and its scope are pending. |
 | [job-boards seed](https://github.com/mherzog4/job-boards/tree/da7885cff552c513319318f2f31ed23f049f426e) | MIT for the seed code and files. [Copyright and notice](../docs/job-boards-LICENSE.txt). Employer postings have separate terms. |
 | [Common Crawl index](https://index.commoncrawl.org/) | [Common Crawl Terms of Use](https://commoncrawl.org/terms-of-use). URL identifiers only. The crawl does not convey rights to underlying employer material. |
 | [SearXNG](https://github.com/searxng/searxng) | AGPL-3.0-or-later. Optional external self-hosted search service. No SearXNG code is bundled. Use only permitted engines and terms. |
