@@ -20,3 +20,4 @@
 7. Synthetic relevance fixture with 40 queries returned 47 true positives, zero false positives and zero misses.
 Windows follow-up. Isolated PostgreSQL import, API and migration downgrade and upgrade rehearsal passed.
 3 follow-up. Greenhouse retry found 95 slugs. All 472 candidates reviewed. 120 approved boards, 89 named employers, 13941 jobs. 352 rejected. See docs/COVERAGE.md.
+Phase 3.1 Main ccf2d42 release 49873790758 and production 49873790769 passed.
