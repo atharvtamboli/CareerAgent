@@ -62,3 +62,5 @@ CI defines Python integration and security checks, PostgreSQL migration rehearsa
 - **Status and licence.** This is a frozen portfolio project, not a commercial product. The source is available for review, not licensed for redistribution. The project licence and written JobBloom permission are pending.
 
 [Architecture](docs/ARCHITECTURE.md) · [Limitations](docs/LIMITATIONS.md) · [Source policy](docs/SOURCE_POLICY.md) · [Open discovery and evaluation](docs/OPEN_DISCOVERY.md) · [Feature parity](docs/FEATURE_PARITY.md) · [Handoff](docs/HANDOFF.md) · [Third-party notices](NOTICE/THIRD_PARTY.md)
+
+[Portfolio summary](docs/PORTFOLIO_SUMMARY.md)
