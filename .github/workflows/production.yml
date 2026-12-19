@@ -1,8 +1,6 @@
 name: Production checks
+# CareerAgent is frozen. Keep this workflow available for manual runs only.
 on:
-  push:
-    branches: [main, 'migration/**']
-  pull_request:
   workflow_dispatch:
 permissions: {}
 jobs:
