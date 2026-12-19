@@ -1,8 +1,6 @@
 name: Interactive career demo
+# CareerAgent is frozen. Keep this workflow available for manual runs only.
 on:
-  push:
-    branches: [main]
-    paths: ["frontend/**", "api/bloom/providers/employers.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions: {}
 concurrency:
