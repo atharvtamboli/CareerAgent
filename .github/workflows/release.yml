@@ -1,9 +1,7 @@
 name: Release checks
+# CareerAgent is frozen. Keep this workflow available for manual runs only.
 on:
   workflow_dispatch:
-  pull_request:
-  push:
-    branches: [main, 'migration/**']
 permissions: {}
 jobs:
   pilot:
